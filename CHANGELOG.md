@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.1.0] – 2026-12-03
+
+### Neu
+- **Erreichbarkeit** unter *Verwaltung → System*: „Direkt im Netzwerk erreichbar (`http://NAS:8770`)“ lässt sich
+  abschalten. Dann geht es nur noch über das DSM-Fenster und den Reverse Proxy von DSM mit `https://` – Passwörter
+  (auch die von DSM-Konten) laufen nie unverschlüsselt durchs Heimnetz. Die App startet nach dem Umschalten selbst neu.
+  Neue Installationen sind nur noch über die NAS selbst erreichbar; bestehende bleiben wie bisher erreichbar,
+  Admins sehen dann einen gelben Hinweis.
+
+### Sicherheit
+- **Schutz vor Clickjacking:** Seiten und API-Antworten dürfen nur noch von der App selbst in einen Rahmen geladen
+  werden (`frame-ancestors 'self'`, `X-Frame-Options`). Das DSM-Fenster läuft über `app.cgi` und ist nicht betroffen.
+- **DSM-Fenster (`app.cgi`):** ändernde Anfragen von fremden Webseiten (`Sec-Fetch-Site`/`Origin`) werden abgelehnt –
+  zusätzlich zum CSRF-Schutz (SynoToken) von DSM.
+
 ## [1.0.2] – 2026-12-03
 
 ### Neu
@@ -290,6 +305,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.1.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.1.0
 [1.0.2]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.0.2
 [1.0.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.0.1
 [1.0.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.0.0
