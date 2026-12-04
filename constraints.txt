@@ -1,0 +1,3 @@
+# Nur Obergrenzen – greifen, wenn ein Paket ohnehin gebraucht wird.
+# FastAPI ≥ 0.16x bringt opentelemetry-api mit; 1.46 hat get_logger() geändert und bricht jede Anfrage (Dez 2026)
+opentelemetry-api<1.46

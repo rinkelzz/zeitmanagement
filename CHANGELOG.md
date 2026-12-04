@@ -23,7 +23,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
 - Systeminfo aus der App wird geprüft (Länge, erlaubte Zeichen) und nur als Text angezeigt.
 
 ### Behoben
-- `opentelemetry-api` 1.46 (kommt mit neuem FastAPI) brach jede Anfrage – Version wird ausgeschlossen.
+- `opentelemetry-api` 1.46 (kommt mit neuem FastAPI) brach jede Anfrage – wird über `constraints.txt` ausgeschlossen.
 
 ## [1.1.0] – 2026-12-03
 
