@@ -22,6 +22,9 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
   Portal, Anmeldung und Verwaltung bleiben gegen Einbetten geschützt.
 - Systeminfo aus der App wird geprüft (Länge, erlaubte Zeichen) und nur als Text angezeigt.
 
+### Behoben
+- `opentelemetry-api` 1.46 (kommt mit neuem FastAPI) brach jede Anfrage – Version wird ausgeschlossen.
+
 ## [1.1.0] – 2026-12-03
 
 ### Neu
