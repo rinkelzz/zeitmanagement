@@ -278,6 +278,7 @@ function fillSettings() {
   $("portVal").value = s.port;
   $("lanAccess").checked = !!s.lan_access;
   $("lanWarn").classList.toggle("hidden", !s.lan_access);
+  $("proxyIps").value = s.trusted_proxies || "";
   if (!$("remHour").options.length) $("remHour").innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${p2(h)}:00</option>`).join("");
   $("remEnabled").checked = s.reminders_enabled; $("remHour").value = String(s.reminder_hour);
   applyBranding(state.branding);
@@ -587,6 +588,14 @@ $("lanAccess").onchange = async () => {
     $("lanErr").innerHTML = '<span class="ok">Gespeichert – Neustart läuft …</span>';
     setTimeout(() => location.reload(), 5000);
   } catch (e) { $("lanErr").textContent = e.message; $("lanAccess").checked = !lan; $("lanAccess").disabled = false; }
+};
+$("proxySave").onclick = async () => {
+  $("proxyErr").textContent = "";
+  try {
+    const r = await api("settings/proxy", { method: "POST", body: { proxies: $("proxyIps").value } });
+    $("proxyIps").value = r.trusted_proxies;
+    okMsg($("proxyErr"), r.trusted_proxies ? "Gespeichert – gilt sofort." : "Gespeichert – nur der Reverse Proxy von DSM gilt.");
+  } catch (e) { $("proxyErr").textContent = e.message; }
 };
 $("bkSave").onclick = saveBackups;
 $("bkNow").onclick = backupNow;

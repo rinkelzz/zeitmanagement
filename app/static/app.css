@@ -525,6 +525,11 @@ main:has([data-page="tickets"]:not(.hidden)) { max-width: 1240px; }
 /* öffentliches Formular */
 body.public { background: var(--bg); }
 .pub { max-width: 640px; margin: 32px auto; padding: 0 14px; display: grid; gap: 14px; }
+/* eingebettet in die Hilfe-Seite einer App (?embed=1): ohne Kopf/Fuß, ohne Rand */
+body.public.embed { background: transparent; }
+body.embed .pub { margin: 0 auto; padding: 2px; max-width: none; }
+body.embed .pubhead, body.embed .pubfoot { display: none; }
+.hint.sysinfo { align-items: flex-start; }
 .pubhead { display: flex; align-items: center; gap: 12px; }
 .pubhead .logo { width: 44px; height: 44px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 800; font-size: 17px; flex: none; }
 .pubhead .pubLogo { height: 44px; max-width: 180px; object-fit: contain; }

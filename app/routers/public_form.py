@@ -10,6 +10,8 @@ Schutz:
 - Anhänge werden danach einzeln hochgeladen – nur mit dem Schlüssel aus der Antwort, nur 30 Minuten lang,
   höchstens 5 Dateien, Typ wird am Inhalt geprüft.
 """
+import json
+import re
 import sqlite3
 from pathlib import Path
 from typing import Optional
@@ -55,7 +57,15 @@ def page(token: str, conn: sqlite3.Connection = Depends(get_db)):
                             "<p style='font:16px system-ui;margin:3em;text-align:center'>Dieses Formular gibt es nicht (mehr).</p>",
                             status_code=404)
     html = (STATIC / "melden.html").read_text(encoding="utf-8").replace("{{v}}", __version__)
-    return HTMLResponse(html, headers={"Cache-Control": "no-cache", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
+    headers = {"Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"}
+    if get_setting(conn, "hd_form_embed") == "1":
+        # Einbetten erlaubt (z. B. Hilfe-Seite einer App): öffentliches Formular ohne Anmeldung und ohne
+        # Sitzung – ein untergeschobener Klick kann hier nichts anrichten, was nicht ohnehin jeder dürfte.
+        headers["Content-Security-Policy"] = "frame-ancestors *"
+    else:
+        headers["X-Frame-Options"] = "DENY"
+        headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+    return HTMLResponse(html, headers=headers)
 
 
 @router.get("/api/v1/public/form/{token}")
@@ -68,6 +78,27 @@ def form_info(token: str, conn: sqlite3.Connection = Depends(get_db)):
             "categories": hd.active_categories(conn)}
 
 
+_SAFE = re.compile(r"^[\w .,+()/:-]*$")
+
+
+class SystemIn(BaseModel):
+    """Systeminfo aus der Hilfe-Seite einer App (steht für den Melder sichtbar im Formular)."""
+    app: str = Field("", max_length=40, description="z. B. Zeiterfassung")
+    version: str = Field("", max_length=30)
+    dsm: str = Field("", max_length=30)
+    design: str = Field("", max_length=20)
+
+
+def _system(data: Optional[SystemIn]):
+    """→ (App-Name, JSON der übrigen Angaben). Ungültige Zeichen: Angabe wird weggelassen."""
+    if data is None:
+        return "", ""
+    vals = {k: v.strip() for k, v in data.model_dump().items() if isinstance(v, str) and v.strip() and _SAFE.match(v.strip())}
+    app = vals.pop("app", "")
+    meta = {k: vals[k] for k in hd.META_KEYS if k in vals}
+    return app, (json.dumps(meta, ensure_ascii=False) if meta else "")
+
+
 class ReportIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     email: str = Field(..., max_length=200)
@@ -78,6 +109,7 @@ class ReportIn(BaseModel):
     category_id: Optional[int] = Field(None, description="Bereich – optional, „weiß ich nicht“ = leer")
     privacy: bool = Field(False, description="Datenschutzhinweise gelesen (nur nötig, wenn ein Link eingestellt ist)")
     website: str = Field("", max_length=200, description="verstecktes Feld – muss leer bleiben")
+    system: Optional[SystemIn] = Field(None, description="nur aus der Hilfe-Seite einer App")
 
 
 def _cat(conn, category_id):
@@ -104,11 +136,12 @@ def submit(token: str, data: ReportIn, request: Request, background: BackgroundT
     note_failure(ip_key)
     note_failure(form_key)
     with_files = get_setting(conn, "hd_attachments") == "1"
+    app, meta = _system(data.system)
     t = hd.create_ticket(conn, project_id=f["project_id"], title=data.title.strip(), body=data.body, priority=1 if data.urgent else 3,
-                         source="form", requester_name=data.name.strip(), requester_email=email, requester_phone=data.phone.strip(),
+                         source="app" if app else "form", app=app, meta=meta, requester_name=data.name.strip(), requester_email=email, requester_phone=data.phone.strip(),
                          assignee_id=f["assignee_id"], with_upload_key=with_files, category_id=_cat(conn, data.category_id))
     nr = hd.number(t["year"], t["seq"])
-    audit(conn, None, "ticket_created", f"ticket:{t['id']}", f"{nr} · Formular · {data.name.strip()} <{email}>")
+    audit(conn, None, "ticket_created", f"ticket:{t['id']}", f"{nr} · {'App ' + app if app else 'Formular'} · {data.name.strip()} <{email}>")
     background.add_task(hd.mail_created, t["id"])
     return {"number": nr, "upload_key": t["upload_key"]}
 

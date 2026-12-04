@@ -7,7 +7,7 @@ const TK = { view: null, projectId: null, categoryId: null, cats: [], snippets: 
              replyKind: "reply", pending: [], onSite: false, tick: null, thumbs: {} };
 const TK_VIEWS = { inbox: "Unzugeordnet", new: "Neu", mine: "Mir zugewiesen", open: "Alle offenen", wait: "Wartet auf Rückmeldung", done: "Erledigt" };
 const TK_ICON = { new: "", mine: "👤 ", open: "📋 ", wait: "⏳ ", done: "✓ " };
-const TK_SRC = { form: "📝 Formular", manual: "✍️ Von Hand", mail: "✉️ E-Mail", portal: "👤 Portal" };
+const TK_SRC = { form: "📝 Formular", manual: "✍️ Von Hand", mail: "✉️ E-Mail", portal: "👤 Portal", app: "🧩 App-Hilfe" };
 const TK_STATUS = { new: "Neu", open: "In Arbeit", wait: "Wartet", done: "Erledigt" };
 const TK_PRIO = { 1: "Dringend", 2: "Hoch", 3: "Normal" };
 
@@ -347,7 +347,9 @@ function renderTicket() {
     <div class="card"><h3>Details</h3><dl class="kv">
       <dt>Projekt</dt><dd><select id="tkProject" style="width:100%">${TK.projects.map(p => `<option value="${p.id}" ${p.id === t.project_id ? "selected" : ""}>${esc((p.customer ? p.customer + " · " : "") + p.name)}</option>`).join("")}
         ${TK.projects.some(p => p.id === t.project_id) ? "" : `<option selected>${esc(t.project)}</option>`}</select></dd>
-      <dt>Eingang</dt><dd>${esc(t.source_label)}</dd>
+      <dt>Eingang</dt><dd>${esc(t.source_label)}${t.app ? " · " + esc(t.app) : ""}</dd>
+      ${t.system && Object.keys(t.system).length ? `<dt>Systeminfo</dt><dd>${[t.system.version ? "Version " + esc(t.system.version) : "",
+        t.system.dsm ? "DSM " + esc(t.system.dsm) : "", t.system.design ? "Design " + esc(t.system.design) : ""].filter(Boolean).join("<br>")}</dd>` : ""}
       <dt>Erstellt</dt><dd>${fmtDT(t.created_at)}</dd>
       ${t.done_at ? `<dt>Erledigt</dt><dd>${fmtDT(t.done_at)}</dd>` : ""}
       <dt>Anhänge</dt><dd>${t.attachments.length || "keine"}</dd>
@@ -657,6 +659,7 @@ function fillHdSettings() {
   $("hdPortalBox").classList.toggle("hidden", !s.portal);
   $("hdHint").value = s.form_hint || ""; $("hdPrivacy").value = s.privacy_url || "";
   $("hdRetention").value = String(s.retention_months);
+  $("hdPublicUrl").value = s.public_url || ""; $("hdEmbed").checked = s.form_embed;
 }
 $("hdSave").onclick = async () => {
   $("hdErr").textContent = "";
@@ -664,7 +667,8 @@ $("hdSave").onclick = async () => {
     HD.settings = await api("helpdesk/settings", { method: "PATCH", body: {
       mail_confirm: $("hdConfirm").checked, mail_reply: $("hdReply").checked, mail_done: $("hdDone").checked,
       notify_new: $("hdNotify").checked, attachments: $("hdFiles").checked, portal: $("hdPortal").checked, form_hint: $("hdHint").value.trim(),
-      privacy_url: $("hdPrivacy").value.trim(), retention_months: Number($("hdRetention").value) } });
+      privacy_url: $("hdPrivacy").value.trim(), retention_months: Number($("hdRetention").value),
+      public_url: $("hdPublicUrl").value.trim(), form_embed: $("hdEmbed").checked } });
     fillHdSettings(); okMsg($("hdErr"), "Gespeichert.");
   } catch (e) { $("hdErr").textContent = e.message; }
 };

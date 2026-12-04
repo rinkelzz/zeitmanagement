@@ -471,6 +471,15 @@ CREATE INDEX IF NOT EXISTS idx_snippets_owner ON text_snippets(owner_id);
                           ("Software", "#0f766e", 4, now), ("Hardware", "#c2410c", 5, now), ("Sonstiges", "#64748b", 9, now)])
 
 
+def _m11_app_hilfe(conn: sqlite3.Connection) -> None:
+    """Version 1.2: Meldungen aus der Hilfe-Seite anderer Apps – App-Name und Systeminfo am Ticket."""
+    cols = _columns(conn, "tickets")
+    if "app" not in cols:
+        conn.execute("ALTER TABLE tickets ADD COLUMN app TEXT NOT NULL DEFAULT ''")
+    if "meta" not in cols:
+        conn.execute("ALTER TABLE tickets ADD COLUMN meta TEXT NOT NULL DEFAULT ''")  # JSON: version, dsm, design
+
+
 # Version → Schritt. Nur anhängen, nie ändern!
 MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _m1_basis,
@@ -483,6 +492,7 @@ MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     8: _m8_mail,
     9: _m9_portal,
     10: _m10_komfort,
+    11: _m11_app_hilfe,
 }
 SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -493,6 +503,8 @@ DEFAULT_SETTINGS = {
     "theme_default": "classic",
     # Öffentliche Adresse (Reverse Proxy) fürs DSM-Fenster; leer = automatisch
     "public_url": "",
+    # Reverse Proxys im Heimnetz, deren X-Forwarded-For übernommen wird (NAS selbst gilt immer)
+    "trusted_proxies": "",
     # Anmeldung mit DSM-Konten
     "dsm_login": "1",        # Login-Formular prüft auch DSM-Passwörter
     "dsm_auto_create": "1",  # unbekannte DSM-Benutzer beim ersten Login anlegen (nur Team-Modus)
@@ -528,6 +540,8 @@ DEFAULT_SETTINGS = {
     "hd_form_hint": "Bitte keine Patientendaten oder andere vertrauliche Daten eintragen oder auf Bildschirmfotos zeigen.",
     "hd_privacy_url": "",
     "hd_attachments": "1",
+    "hd_public_url": "",         # öffentliche Melder-Adresse (nur Formular + Portal), z. B. https://support.example.de
+    "hd_form_embed": "0",        # Meldeformular darf in fremde Seiten eingebettet werden (iframe, z. B. Hilfe-Seite einer App)
     "hd_retention_months": "12",  # erledigte Tickets nach so vielen Monaten löschen, 0 = nie
     # Helpdesk: Meldungen per E-Mail-Postfach (IMAP)
     "imap_enabled": "0",

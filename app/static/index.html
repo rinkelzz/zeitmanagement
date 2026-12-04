@@ -378,6 +378,14 @@
           <label>Link zu Datenschutzhinweisen (optional) <input id="hdPrivacy" maxlength="300" placeholder="https://…/datenschutz"></label>
           <label class="inline"><input type="checkbox" id="hdFiles"> Anhänge erlauben (PNG, JPG, PDF · 10 MB · höchstens 5)</label>
         </fieldset>
+        <fieldset><legend>Öffentliche Melder-Adresse &amp; Hilfe in Apps</legend>
+          <label>Öffentliche Adresse für Melder (optional) <input id="hdPublicUrl" maxlength="200" placeholder="https://support.meinedomain.de"></label>
+          <p class="muted small">Formular-Links und Links in Mails zeigen dann dorthin. Wer die App über genau diese Adresse aufruft, sieht
+            nur Meldeformular und Melder-Portal – Anmeldung und Verwaltung gibt es dort nicht. Im Reverse Proxy auf diesen Port weiterleiten.</p>
+          <label class="inline"><input type="checkbox" id="hdEmbed"> Meldeformular darf in andere Seiten eingebettet werden</label>
+          <p class="muted small">Für die Hilfe-Seite in anderen Apps (iframe). Nur das öffentliche Formular – Portal, Anmeldung und Verwaltung
+            bleiben gegen Einbetten geschützt. Mit <code>?embed=1&amp;app=Name&amp;v=Version</code> erscheint es ohne Kopfzeile und mit Systeminfo.</p>
+        </fieldset>
         <fieldset><legend>Aufbewahrung</legend>
           <label>Erledigte Tickets löschen nach
             <select id="hdRetention"><option value="3">3 Monaten</option><option value="6">6 Monaten</option><option value="12">12 Monaten</option>
@@ -464,6 +472,16 @@
         Passwörter gehen dann nie unverschlüsselt durchs Netz. An nur, wenn Geräte im Heimnetz die App direkt über
         <code>http://NAS:Port</code> aufrufen. Nach dem Umschalten startet die App neu.</p>
       <div class="err" id="lanErr"></div>
+      <h3 style="margin-top:16px">Reverse Proxy im Heimnetz</h3>
+      <p class="muted small" style="margin-top:0">Läuft der Reverse Proxy auf einem anderen Gerät (z. B. Nginx Proxy Manager auf einem
+        Proxmox-Server), hier dessen IP-Adresse eintragen. Nur dann übernimmt die App von dort die echte Absenderadresse –
+        wichtig für die Sperre nach Fehlversuchen und die Begrenzung im Meldeformular. Der Reverse Proxy von DSM gilt immer.
+        Direkter Zugriff im Netzwerk muss dafür an sein.</p>
+      <div class="row">
+        <label>IP-Adressen (mit Komma getrennt) <input id="proxyIps" maxlength="200" placeholder="z. B. 192.168.178.10"></label>
+        <label>&nbsp;<button id="proxySave">Speichern</button></label>
+      </div>
+      <div class="err" id="proxyErr"></div>
     </section>
 
     <section class="card asec" data-asec="system">

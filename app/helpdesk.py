@@ -6,6 +6,7 @@
 - Mails gehen über den eigenen SMTP-Server, als „Auto-Submitted“ gekennzeichnet (keine Abwesenheits-Schleifen).
   Schlägt eine Mail fehl, bleibt das Ticket trotzdem gespeichert; der Fehler steht im Verlauf.
 """
+import json
 import re
 import secrets
 import sqlite3
@@ -18,8 +19,20 @@ from .timeutil import now_utc, now_utc_str, parse_utc, to_local, to_utc_str
 
 STATUSES = {"new": "Neu", "open": "In Arbeit", "wait": "Wartet auf Rückmeldung", "done": "Erledigt"}
 PRIORITIES = {1: "Dringend", 2: "Hoch", 3: "Normal"}
-SOURCES = {"form": "Formular", "manual": "Von Hand", "mail": "E-Mail", "portal": "Portal"}
+SOURCES = {"form": "Formular", "manual": "Von Hand", "mail": "E-Mail", "portal": "Portal", "app": "Hilfe in der App"}
 MAX_TITLE = 200
+
+# Systeminfo aus der Hilfe-Seite einer App (nur diese Schlüssel, kurze Texte)
+META_KEYS = {"version": "Version", "dsm": "DSM", "design": "Design"}
+
+
+def parse_meta(raw: str) -> dict:
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        return {}
+    return {k: str(data[k])[:40] for k in META_KEYS if isinstance(data, dict) and data.get(k)}
+
 MAX_BODY = 20000
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -40,7 +53,8 @@ def tag(row) -> str:
 def create_ticket(conn: sqlite3.Connection, *, project_id: int, title: str, body: str, priority: int, source: str,
                   requester_name: str = "", requester_email: str = "", requester_phone: str = "",
                   assignee_id: Optional[int] = None, created_by: Optional[int] = None,
-                  author_name: str = "", with_upload_key: bool = False, category_id: Optional[int] = None) -> sqlite3.Row:
+                  author_name: str = "", with_upload_key: bool = False, category_id: Optional[int] = None,
+                  app: str = "", meta: str = "") -> sqlite3.Row:
     """Legt ein Ticket samt erster Nachricht an. Die Nummer wird in einer einzigen Anweisung vergeben
     (kein Doppelvergeben, auch wenn zwei Meldungen gleichzeitig eingehen)."""
     now = now_utc_str()
@@ -56,6 +70,8 @@ def create_ticket(conn: sqlite3.Connection, *, project_id: int, title: str, body
     tid = cur.lastrowid
     if category_id:
         conn.execute("UPDATE tickets SET category_id = ? WHERE id = ?", (category_id, tid))
+    if app or meta:
+        conn.execute("UPDATE tickets SET app = ?, meta = ? WHERE id = ?", (app, meta, tid))
     kind = "note" if created_by and not requester_name and not requester_email else "requester"
     if body.strip():
         conn.execute("INSERT INTO ticket_messages(ticket_id, kind, author_id, author_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)",

@@ -6,6 +6,29 @@
   const API = "../api/v1/public/";
   let info = null, files = [];
 
+  // Aufruf aus der Hilfe-Seite einer App: ?embed=1&app=Zeiterfassung&v=1.4.2&dsm=7.2.2&design=dark
+  const qs = new URLSearchParams(location.search);
+  const embed = qs.get("embed") === "1";
+  const clean = (v, max) => { v = (v || "").trim().slice(0, max); return /^[\p{L}\p{N}_ .,+()/:-]*$/u.test(v) ? v : ""; };
+  const sys = { app: clean(qs.get("app"), 40), version: clean(qs.get("v") || qs.get("version"), 30),
+                dsm: clean(qs.get("dsm"), 30), design: clean(qs.get("design"), 20) };
+  const DESIGNS = { classic: "Klassisch", dsm: "Synology DSM", dark: "Dunkel", warm: "Warm & groß" };
+  if (embed) document.body.classList.add("embed");
+  if (DESIGNS[sys.design] && window.zmTheme) window.zmTheme(sys.design);
+  function showSys() {
+    if (!sys.app) return;
+    const parts = [sys.app + (sys.version ? " " + sys.version : ""), sys.dsm ? "DSM " + sys.dsm : "",
+                   sys.design ? "Design " + (DESIGNS[sys.design] || sys.design) : ""].filter(Boolean);
+    $("fSysText").textContent = "Meldung aus der App: " + parts.join(" · ");
+    $("fSys").classList.remove("hidden");
+  }
+  // Höhe an die einbettende Seite melden, damit sie den Rahmen passend groß machen kann
+  function reportHeight() {
+    if (!embed || window.parent === window) return;
+    try { window.parent.postMessage({ zmHelp: "height", height: Math.ceil(document.documentElement.scrollHeight) }, "*"); } catch (e) { /* egal */ }
+  }
+  if (embed && window.ResizeObserver) new ResizeObserver(reportHeight).observe(document.body);
+
   const fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -40,6 +63,7 @@
       $("fCat").innerHTML = '<option value="">Weiß ich nicht</option>' + info.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
       $("fCatWrap").classList.remove("hidden");
     }
+    showSys();
     if (info.hint) { $("fHintText").textContent = info.hint; $("fHint").classList.remove("hidden"); }
     if (info.privacy_url) { $("fPrivacyLink").href = info.privacy_url; $("fPrivacyWrap").classList.remove("hidden"); }
     if (info.attachments) {
@@ -76,6 +100,7 @@
       privacy: $("fPrivacy").checked, website: $("fWebsite").value,
       category_id: $("fCat").value ? Number($("fCat").value) : null,
     };
+    if (sys.app) body.system = $("fSysOn").checked ? sys : { app: sys.app };
     if (!body.name || !body.email || !body.title || !body.body) { $("fErr").textContent = "Bitte alle Felder mit * ausfüllen."; return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) { $("fErr").textContent = "Bitte eine gültige E-Mail-Adresse angeben."; return; }
     if (info.privacy_url && !body.privacy) { $("fErr").textContent = "Bitte bestätige die Datenschutzhinweise."; return; }
@@ -96,7 +121,7 @@
       $("pNr").textContent = r.number;
       $("pUpErr").textContent = errs.length ? "Nicht angehängt – " + errs.join(" · ") : "";
       $("pForm").classList.add("hidden"); $("pDone").classList.remove("hidden");
-      window.scrollTo(0, 0);
+      window.scrollTo(0, 0); reportHeight();
     } catch (e) {
       $("fErr").textContent = e.message;
     } finally {

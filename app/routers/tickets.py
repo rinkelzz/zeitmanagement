@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from .. import helpdesk as hd
 from .. import modules
 from ..access import get_project, project_filter, sees_all
-from .. import hdreport, mailin, portal
+from .. import hdreport, mailin, netcfg, portal
 from ..db import audit, get_db, get_setting, is_team, set_setting
 from ..mailer import valid_email
 from ..security import admin_user, current_user
@@ -48,6 +48,8 @@ def ticket_out(r, seconds: int = 0) -> dict:
         "seconds": seconds, "minutes": round(seconds / 60),
         "category_id": r["category_id"], "category": r["category"], "category_color": r["category_color"],
         "first_response_at": local_iso(r["first_response_at"]),
+        "app": r["app"] if "app" in r.keys() else "",
+        "system": hd.parse_meta(r["meta"]) if "meta" in r.keys() else {},
     }
 
 
@@ -411,13 +413,14 @@ def delete(ticket_id: int, admin=Depends(admin_user), conn: sqlite3.Connection =
 
 # --- Verwaltung: Formular-Links und Einstellungen ---------------------------------
 
-HD_KEYS = ("hd_mail_confirm", "hd_mail_reply", "hd_mail_done", "hd_notify_new", "hd_attachments", "hd_portal")
+HD_KEYS = ("hd_mail_confirm", "hd_mail_reply", "hd_mail_done", "hd_notify_new", "hd_attachments", "hd_portal", "hd_form_embed")
 
 
 def hd_settings(conn) -> dict:
     out = {k[3:]: get_setting(conn, k) == "1" for k in HD_KEYS}
     out.update({"form_hint": get_setting(conn, "hd_form_hint"), "privacy_url": get_setting(conn, "hd_privacy_url"),
-                "retention_months": int(get_setting(conn, "hd_retention_months") or 0)})
+                "retention_months": int(get_setting(conn, "hd_retention_months") or 0),
+                "public_url": get_setting(conn, "hd_public_url")})
     base = portal.base_url(conn)
     out["portal_url"] = f"{base}/portal" if base else None
     return out
@@ -433,6 +436,8 @@ class HdSettingsIn(BaseModel):
     form_hint: Optional[str] = Field(None, max_length=500)
     privacy_url: Optional[str] = Field(None, max_length=300)
     retention_months: Optional[int] = Field(None, ge=0, le=120, description="0 = nie löschen")
+    form_embed: Optional[bool] = Field(None, description="Meldeformular darf in fremde Seiten eingebettet werden (iframe)")
+    public_url: Optional[str] = Field(None, max_length=200, description="Öffentliche Melder-Adresse, z. B. https://support.example.de – leer = aus")
 
 
 @router.get("/helpdesk/settings")
@@ -453,10 +458,16 @@ def update_hd_settings(data: HdSettingsIn, admin=Depends(admin_user), conn: sqli
             if url and not url.startswith(("https://", "http://")):
                 raise HTTPException(400, "Der Link zu den Datenschutzhinweisen muss mit https:// beginnen")
             set_setting(conn, "hd_privacy_url", url)
+        elif k == "public_url":
+            try:
+                set_setting(conn, "hd_public_url", netcfg.parse_public_url(v))
+            except netcfg.NetError as e:
+                raise HTTPException(400, str(e))
         else:
             set_setting(conn, "hd_" + k, str(v).strip())
     if ch:
         audit(conn, admin["id"], "helpdesk_settings", "helpdesk", str(ch))
+        netcfg.refresh()
     return hd_settings(conn)
 
 
@@ -470,13 +481,13 @@ def _form_out(r, base: str, senders: dict) -> dict:
 @router.get("/helpdesk/forms")
 def list_forms(request: Request, admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_db)):
     """Alle Projekte mit ihrem Formular-Link (oder ohne)."""
-    base = feed_base(request, conn)
+    base = get_setting(conn, "hd_public_url") or feed_base(request, conn)
     rows = conn.execute(
         "SELECT p.id, p.name, p.color, c.name AS customer, f.token, f.active, f.assignee_id, "
         "(SELECT COUNT(*) FROM tickets t WHERE t.project_id = p.id AND t.status != 'done') AS open "
         "FROM projects p LEFT JOIN customers c ON c.id = p.customer_id LEFT JOIN ticket_forms f ON f.project_id = p.id "
         "WHERE p.kind = 'project' AND p.archived = 0 ORDER BY COALESCE(c.name, 'zzz'), p.name").fetchall()
-    configured = bool(get_setting(conn, "public_url"))
+    configured = bool(get_setting(conn, "public_url") or get_setting(conn, "hd_public_url"))
     from ..config import settings as app_settings
     senders: dict = {}
     for s in conn.execute("SELECT project_id, pattern FROM ticket_senders ORDER BY pattern"):

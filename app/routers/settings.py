@@ -11,7 +11,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from .. import modules as mods
-from .. import portcfg
+from .. import netcfg, portcfg
 from ..config import MODES, THEMES, settings as app_settings
 from ..csvsafe import row as safe_row
 from ..db import audit, get_db, get_setting, set_setting
@@ -43,7 +43,7 @@ class SettingsIn(BaseModel):
     modules: Optional[Dict[str, bool]] = Field(None, description="Module an/aus: tasks, times, calendar, roster, helpdesk")
 
 
-ADMIN_ONLY = ("smtp_", "dsm_url", "public_url_env")
+ADMIN_ONLY = ("smtp_", "dsm_url", "public_url_env", "trusted_proxies")
 
 
 def settings_out(conn) -> dict:
@@ -57,6 +57,7 @@ def settings_out(conn) -> dict:
         "public_url_env": app_settings.public_url,
         "port": app_settings.port,
         "lan_access": portcfg.lan_access(),
+        "trusted_proxies": get_setting(conn, "trusted_proxies"),
         "dsm_login": get_setting(conn, "dsm_login") == "1",
         "dsm_auto_create": get_setting(conn, "dsm_auto_create") == "1",
         "dsm_admins": get_setting(conn, "dsm_admins") == "1",
@@ -185,6 +186,27 @@ def change_lan(data: LanIn, admin=Depends(admin_user), conn: sqlite3.Connection 
     except OSError as e:
         raise HTTPException(500, f"Einstellung konnte nicht gespeichert werden: {e}")
     return {"ok": True, "lan": data.lan, "restart": True}
+
+
+class ProxyIn(BaseModel):
+    proxies: str = Field("", max_length=200, description="IP-Adressen von Reverse Proxys im Heimnetz, mit Komma getrennt – leer = nur die NAS selbst")
+
+
+@router.post("/settings/proxy")
+def change_proxy(data: ProxyIn, admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_db)):
+    """Reverse Proxy auf einem anderen Gerät im Heimnetz (z. B. Nginx Proxy Manager): nur von diesen Adressen
+    wird die echte Absenderadresse (X-Forwarded-For) übernommen. Gilt sofort, ohne Neustart."""
+    try:
+        proxies = netcfg.parse_proxies(data.proxies)
+    except netcfg.NetError as e:
+        raise HTTPException(400, str(e))
+    value = ", ".join(proxies)
+    if value != get_setting(conn, "trusted_proxies"):
+        set_setting(conn, "trusted_proxies", value)
+        audit(conn, admin["id"], "proxy_changed", "settings", value or "nur die NAS selbst")
+    conn.commit()
+    netcfg.refresh()
+    return {"ok": True, "trusted_proxies": value}
 
 
 class MailTestIn(BaseModel):

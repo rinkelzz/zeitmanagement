@@ -46,12 +46,62 @@ app = FastAPI(
 )
 
 # Echte Absenderadresse hinter dem Reverse Proxy (X-Forwarded-For/-Proto) – aber nur, wenn die Anfrage
-# von der NAS selbst kommt (DSM-Reverse-Proxy, 127.0.0.1). Direkt aus dem Netz mitgeschickte Header werden
-# ignoriert; bei einer Kette zählt die letzte Adresse, die nicht von der NAS stammt (die trägt der Proxy ein).
+# von der NAS selbst kommt (DSM-Reverse-Proxy, 127.0.0.1) oder von einem in der Verwaltung eingetragenen
+# Reverse Proxy im Heimnetz (z. B. Nginx Proxy Manager). Direkt aus dem Netz mitgeschickte Header werden
+# ignoriert; bei einer Kette zählt die letzte Adresse, die nicht von einem Proxy stammt.
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware  # noqa: E402
 
-TRUSTED_PROXIES = ["127.0.0.1", "::1"]
-app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=TRUSTED_PROXIES)
+from . import netcfg  # noqa: E402
+
+TRUSTED_PROXIES = list(netcfg.LOCAL_PROXIES)  # immer vertraut; weitere kommen aus den Einstellungen
+
+
+class _ProxyHeaders:
+    """ProxyHeadersMiddleware mit Liste aus den Einstellungen (ändert sich ohne Neustart)."""
+
+    def __init__(self, app_):
+        self.app = app_
+        self._key = None
+        self._mw = None
+
+    async def __call__(self, scope, receive, send):
+        key = netcfg.trusted_proxies()
+        if key != self._key:
+            self._mw = ProxyHeadersMiddleware(self.app, trusted_hosts=list(key))
+            self._key = key
+        await self._mw(scope, receive, send)
+
+
+class _PublicHostGuard:
+    """Über die öffentliche Melder-Adresse nur Formular und Portal – Anmeldung/Verwaltung gibt es dort nicht."""
+
+    def __init__(self, app_):
+        self.app = app_
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            host = netcfg.public_host()
+            if host and netcfg.request_host(scope.get("headers") or []) == host:
+                path = scope.get("path") or "/"
+                root = settings.root_path
+                if root and path.startswith(root):
+                    path = path[len(root):] or "/"
+                if not netcfg.allowed_on_public_host(path):
+                    if path.startswith("/api/"):
+                        resp = JSONResponse({"detail": "Nicht gefunden"}, status_code=404)
+                    else:
+                        resp = HTMLResponse("<!doctype html><meta charset=utf-8><title>Nicht gefunden</title>"
+                                            "<p style='font:16px system-ui;margin:3em;text-align:center'>Hier gibt es nichts.</p>",
+                                            status_code=404)
+                    resp.headers["X-Frame-Options"] = "DENY"
+                    resp.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+                    await resp(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(_PublicHostGuard)
+app.add_middleware(_ProxyHeaders)
 
 
 class _RememberPeer:
@@ -92,10 +142,9 @@ async def frame_guard(request: Request, call_next):
     app.cgi (gleicher Ursprung wie DSM) und ist davon nicht betroffen."""
     response = await call_next(request)
     csp = response.headers.get("content-security-policy")
-    if csp is None:
-        response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
-    elif "frame-ancestors" not in csp:
-        response.headers["Content-Security-Policy"] = csp + "; frame-ancestors 'self'"
+    if csp is not None and "frame-ancestors" in csp:
+        return response  # Seite regelt das selbst (z. B. einbettbares Meldeformular)
+    response.headers["Content-Security-Policy"] = (csp + "; " if csp else "") + "frame-ancestors 'self'"
     if "x-frame-options" not in response.headers:
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
     return response
@@ -138,7 +187,7 @@ def run() -> None:
         "app.main:app",
         host=settings.host,
         port=settings.port,
-        proxy_headers=False,  # übernimmt die Middleware oben (nur 127.0.0.1/::1 vertraut)
+        proxy_headers=False,  # übernimmt die Middleware oben (NAS selbst + eingetragene Proxys)
     )
 
 

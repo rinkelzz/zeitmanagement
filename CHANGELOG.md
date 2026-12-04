@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.2.0] – 2026-12-04
+
+### Neu
+- **Hilfe in anderen Apps:** Das Meldeformular lässt sich in die Hilfe-Seite anderer Apps einbetten (iframe).
+  Einschalten unter *Verwaltung → Helpdesk → Einstellungen*. Mit `?embed=1` erscheint es ohne Kopf- und Fußzeile,
+  mit `&app=…&v=…&dsm=…&design=…` zeigt es die Systeminfo sichtbar an (abwählbar) und schickt sie mit. Solche Tickets
+  bekommen den Eingang „Hilfe in der App“, App-Name und Systeminfo stehen in den Ticket-Details. Die Höhe meldet das
+  Formular per `postMessage` an die einbettende Seite.
+- **Öffentliche Melder-Adresse** (z. B. `https://support.meinedomain.de`): Formular-Links und Links in Mails zeigen
+  dorthin. Über genau diese Adresse sind nur Meldeformular und Melder-Portal erreichbar – Anmeldung, Verwaltung,
+  API und Paketquelle antworten dort mit 404.
+- **Reverse Proxy im Heimnetz** unter *Verwaltung → System*: IP-Adresse eines Proxys auf einem anderen Gerät
+  (z. B. Nginx Proxy Manager) eintragen. Nur von dort wird die echte Absenderadresse übernommen – wichtig für die
+  Sperre nach Fehlversuchen, die Begrenzung im Meldeformular und die Paketquelle. Gilt sofort, ohne Neustart.
+
+### Sicherheit
+- Einbetten bleibt aus, solange es nicht eingeschaltet ist. Auch dann gilt es nur für das öffentliche Formular;
+  Portal, Anmeldung und Verwaltung bleiben gegen Einbetten geschützt.
+- Systeminfo aus der App wird geprüft (Länge, erlaubte Zeichen) und nur als Text angezeigt.
+
 ## [1.1.0] – 2026-12-03
 
 ### Neu
@@ -305,6 +325,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.2.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.2.0
 [1.1.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.1.0
 [1.0.2]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.0.2
 [1.0.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.0.1

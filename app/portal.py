@@ -44,8 +44,9 @@ def _secret(conn) -> bytes:
 
 
 def base_url(conn) -> str:
-    """Öffentliche Adresse der App (für Links in Mails). Leer, wenn keine eingetragen ist."""
-    return (get_setting(conn, "public_url") or settings.public_url or "").rstrip("/")
+    """Öffentliche Adresse für Melder (Links in Mails): die eigene Melder-Adresse, sonst die der App.
+    Leer, wenn keine eingetragen ist."""
+    return (get_setting(conn, "hd_public_url") or get_setting(conn, "public_url") or settings.public_url or "").rstrip("/")
 
 
 # --- Statuslinks ---------------------------------------------------------------------
