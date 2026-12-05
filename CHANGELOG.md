@@ -5,6 +5,9 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
 ## [1.2.0] – 2026-12-04
 
 ### Neu
+- **🐞 Problem melden** (unten auf der Seite): öffnet ein GitHub-Issue, in dem App-, DSM- und Python-Version sowie
+  das Design schon eingetragen sind. Neue Issue-Vorlagen „Fehler melden“ und „Idee oder Wunsch“ mit Hinweis, keine
+  persönlichen Daten einzutragen; Kunden werden aufs Support-Portal verwiesen.
 - **Hilfe in anderen Apps:** Das Meldeformular lässt sich in die Hilfe-Seite anderer Apps einbetten (iframe).
   Einschalten unter *Verwaltung → Helpdesk → Einstellungen*. Mit `?embed=1` erscheint es ohne Kopf- und Fußzeile,
   mit `&app=…&v=…&dsm=…&design=…` zeigt es die Systeminfo sichtbar an (abwählbar) und schickt sie mit. Solche Tickets

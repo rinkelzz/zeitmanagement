@@ -132,6 +132,11 @@ function showMe() {
   $("userAv").textContent = initials(state.me.display_name);
   $("userName").textContent = state.me.display_name;
   $("userChip").title = "Mein Zugang" + (state.me.via_dsm ? " (über DSM angemeldet)" : "");
+  // „Problem melden“: GitHub-Issue mit App-, DSM- und Python-Version plus aktuellem Design
+  if (state.me.report_url) {
+    const design = { classic: "Klassisch", dsm: "Synology DSM", dark: "Dunkel", warm: "Warm & groß" }[document.documentElement.getAttribute("data-theme")] || "";
+    $("bugLink").href = state.me.report_url + (design ? "&design=" + encodeURIComponent(design) : "");
+  }
 }
 
 async function showTab(name) {
