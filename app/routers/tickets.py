@@ -625,7 +625,7 @@ def test_imap(admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_
     try:
         return {"ok": True, "message": mailin.test_connection(conn)}
     except mailin.ImapError as e:
-        raise HTTPException(502, str(e))
+        raise HTTPException(400, str(e))
 
 
 @router.post("/helpdesk/imap/run")
@@ -637,7 +637,7 @@ def run_imap(admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_d
     if r is None:
         raise HTTPException(409, "Ein Abruf läuft gerade – bitte gleich noch einmal versuchen")
     if r.get("error"):
-        raise HTTPException(502, r["error"])
+        raise HTTPException(400, r["error"])
     return {"ok": True, "result": r, "imap": imap_out(conn)}
 
 

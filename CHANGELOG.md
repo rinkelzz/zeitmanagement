@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.2.1] – 2026-12-06
+
+### Behoben
+- Fehlermeldungen beim Versand (z. B. Testmail, IMAP-Abruf) kamen nur als „Fehler 502“ an: der Webserver von DSM ersetzt
+  5xx-Antworten durch eine eigene Seite. Solche Fehler kommen jetzt als 400 mit dem echten Grund
+  (z. B. „Anmeldung am Mailserver fehlgeschlagen“).
+
 ## [1.2.0] – 2026-12-04
 
 ### Neu
@@ -331,6 +338,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.2.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.2.1
 [1.2.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.2.0
 [1.1.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.1.0
 [1.0.2]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.0.2

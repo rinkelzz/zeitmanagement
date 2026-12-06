@@ -219,7 +219,7 @@ def mail_test(data: MailTestIn, admin=Depends(admin_user), conn: sqlite3.Connect
         send_mail(conn, data.to.strip(), "Zeitmanagement: Testmail",
                   "Hallo,\n\nder Mailversand des Zeitmanagements funktioniert.\n")
     except MailError as e:
-        raise HTTPException(502 if smtp_config(conn)["host"] else 400, str(e))
+        raise HTTPException(400, str(e))
     audit(conn, admin["id"], "mail_test", "", data.to)
     return {"ok": True, "message": f"Testmail an {data.to.strip()} verschickt"}
 
@@ -234,7 +234,7 @@ def reminder_test(user=Depends(current_user), conn: sqlite3.Connection = Depends
     try:
         r = reminders.send_for(conn, user, today_local().isoformat())
     except MailError as e:
-        raise HTTPException(502 if smtp_config(conn)["host"] else 400, str(e))
+        raise HTTPException(400, str(e))
     if r["status"] == "empty":
         return {"ok": True, "message": "Heute ist nichts fällig – es wurde keine Mail verschickt."}
     return {"ok": True, "message": f"Erinnerung mit {r['count']} Aufgabe{'n' if r['count'] != 1 else ''} an {user['email']} verschickt"}

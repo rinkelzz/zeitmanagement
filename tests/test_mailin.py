@@ -285,7 +285,7 @@ def test_fetch_errors_and_settings(env):
     assert c.patch("/api/v1/helpdesk/imap", json={"security": "none"}).status_code == 400
     assert c.patch("/api/v1/helpdesk/imap", json={"folder": 'IN"BOX'}).status_code == 400
     c.patch("/api/v1/helpdesk/imap", json={"host": "imap.example.de", "user": "u", "password": "p", "enabled": True})
-    assert c.post("/api/v1/helpdesk/imap/run").status_code == 502   # echter Server nicht erreichbar → Fehler, kein Absturz
+    assert c.post("/api/v1/helpdesk/imap/run").status_code == 400   # echter Server nicht erreichbar → Fehler, kein Absturz
     assert c.get("/api/v1/helpdesk/imap").json()["last_error"]
     r = mailin.fetch(conn, factory=lambda cfg: FakeImap({}, fail_select=True), force=True)
     assert "gibt es im Postfach nicht" in r["error"]
