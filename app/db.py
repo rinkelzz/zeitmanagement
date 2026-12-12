@@ -480,6 +480,27 @@ def _m11_app_hilfe(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE tickets ADD COLUMN meta TEXT NOT NULL DEFAULT ''")  # JSON: version, dsm, design
 
 
+def _m12_api_keys(conn: sqlite3.Connection) -> None:
+    """Version 1.3: API-Schlüssel (z. B. für Claude) – nur der Hash wird gespeichert."""
+    # einzelne execute()-Aufrufe: executescript() würde die Transaktion von migrate() vorzeitig beenden
+    conn.execute("""
+CREATE TABLE IF NOT EXISTS api_keys (
+    id           INTEGER PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name         TEXT NOT NULL,
+    key_hash     TEXT NOT NULL UNIQUE,
+    prefix       TEXT NOT NULL,                     -- Anfang des Schlüssels zum Wiedererkennen
+    can_send     INTEGER NOT NULL DEFAULT 0,        -- darf Antworten an Melder senden (sonst nur Entwürfe/Notizen)
+    created_at   TEXT NOT NULL,
+    last_used_at TEXT,
+    revoked_at   TEXT
+)""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_api_keys_user ON api_keys(user_id)")
+    if "via" not in _columns(conn, "ticket_messages"):
+        # Name des API-Schlüssels, wenn die Nachricht darüber kam (z. B. „Claude“) – nur intern sichtbar
+        conn.execute("ALTER TABLE ticket_messages ADD COLUMN via TEXT NOT NULL DEFAULT ''")
+
+
 # Version → Schritt. Nur anhängen, nie ändern!
 MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _m1_basis,
@@ -493,6 +514,7 @@ MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     9: _m9_portal,
     10: _m10_komfort,
     11: _m11_app_hilfe,
+    12: _m12_api_keys,
 }
 SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -543,6 +565,7 @@ DEFAULT_SETTINGS = {
     "hd_public_url": "",         # öffentliche Melder-Adresse (nur Formular + Portal), z. B. https://support.example.de
     "hd_form_embed": "0",        # Meldeformular darf in fremde Seiten eingebettet werden (iframe, z. B. Hilfe-Seite einer App)
     "hd_retention_months": "12",  # erledigte Tickets nach so vielen Monaten löschen, 0 = nie
+    "hd_api": "0",               # API-Schlüssel (Claude-Zugang) erlaubt
     # Helpdesk: Meldungen per E-Mail-Postfach (IMAP)
     "imap_enabled": "0",
     "imap_host": "",

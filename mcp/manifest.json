@@ -1,0 +1,57 @@
+{
+  "manifest_version": "0.3",
+  "name": "zeitmanagement",
+  "display_name": "Zeitmanagement Helpdesk",
+  "version": "1.3.0",
+  "description": "Tickets aus dem Zeitmanagement (Synology) lesen, Antworten als Entwurf anlegen und nach Freigabe senden.",
+  "long_description": "Verbindet Claude mit dem Helpdesk deines Zeitmanagements auf der Synology NAS. Claude kann Tickets auflisten und lesen, Antworten als Entwurf anlegen, interne Notizen schreiben und Status setzen. Antworten gehen erst nach deiner Freigabe an den Melder. Benötigt Zeitmanagement ab 1.3.0 und einen API-Schlüssel (Mein Zugang → Claude-Zugang).",
+  "author": { "name": "Rinkel Digital", "url": "https://github.com/rinkelzz" },
+  "repository": { "type": "git", "url": "https://github.com/rinkelzz/zeitmanagement" },
+  "homepage": "https://github.com/rinkelzz/zeitmanagement/tree/main/mcp",
+  "support": "https://github.com/rinkelzz/zeitmanagement/issues",
+  "license": "MIT",
+  "icon": "icon.png",
+  "keywords": ["helpdesk", "tickets", "synology", "zeitmanagement"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "ZM_URL": "${user_config.url}",
+        "ZM_API_KEY": "${user_config.api_key}"
+      }
+    }
+  },
+  "user_config": {
+    "url": {
+      "type": "string",
+      "title": "Adresse des Zeitmanagements",
+      "description": "z. B. http://192.168.1.10:8770 (im Heimnetz) oder https://zeit.meinefirma.de",
+      "required": true
+    },
+    "api_key": {
+      "type": "string",
+      "title": "API-Schlüssel",
+      "description": "Im Zeitmanagement unter Mein Zugang → Claude-Zugang erzeugen (beginnt mit zm_)",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "tools": [
+    { "name": "tickets_auflisten", "description": "Tickets auflisten (neu, meine, offen, wartet, erledigt, alle)" },
+    { "name": "ticket_lesen", "description": "Ticket mit Verlauf lesen" },
+    { "name": "entwurf_schreiben", "description": "Antwort als Entwurf anlegen (wird nicht gesendet)" },
+    { "name": "entwurf_aendern", "description": "Entwurf ändern" },
+    { "name": "entwurf_senden", "description": "Entwurf nach Freigabe an den Melder senden" },
+    { "name": "entwurf_verwerfen", "description": "Entwurf löschen" },
+    { "name": "notiz_schreiben", "description": "Interne Notiz schreiben" },
+    { "name": "status_setzen", "description": "Status oder Priorität ändern" },
+    { "name": "textbausteine", "description": "Textbausteine anzeigen" }
+  ],
+  "compatibility": {
+    "platforms": ["win32", "darwin", "linux"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}

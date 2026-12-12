@@ -68,17 +68,22 @@ def _user_from_session(conn: sqlite3.Connection, token: str) -> Optional[sqlite3
 # --- Dependencies -----------------------------------------------------------
 
 def current_user(request: Request, conn: sqlite3.Connection = Depends(get_db)) -> sqlite3.Row:
-    """Angemeldet per DSM-Fenster (Single Sign-on über app.cgi) oder per Sitzung
-    (Cookie oder X-Session-Token-Header)."""
+    """Angemeldet per DSM-Fenster (Single Sign-on über app.cgi), per Sitzung (Cookie oder X-Session-Token-Header)
+    oder per API-Schlüssel („Authorization: Bearer zm_…“, nur Helpdesk – siehe apikeys.py)."""
     from .dsm_auth import dsm_user_row, proxy_info  # spät importiert, vermeidet Zyklus
+    from . import apikeys
     proxied = proxy_info(request)
     request.state.via_dsm = False
+    request.state.api_key = None
     if proxied and proxied["user"]:
         user, error = dsm_user_row(conn, proxied["user"], proxied["admin"])
         if not user:
             raise HTTPException(status.HTTP_403_FORBIDDEN, error)
         request.state.via_dsm = True
         return user
+    key = apikeys.bearer(request)
+    if key:
+        return apikeys.user_from_key(conn, request, key)
     token = request.headers.get(SESSION_HEADER) or request.cookies.get(SESSION_COOKIE)
     user = _user_from_session(conn, token) if token else None
     if not user:

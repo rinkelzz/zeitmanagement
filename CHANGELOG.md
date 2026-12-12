@@ -2,6 +2,29 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.3.0] – 2026-12-12
+
+### Neu
+- **Claude-Anbindung:** Erweiterung **Zeitmanagement Helpdesk** für Claude Desktop (`zeitmanagement-1.3.0.mcpb` im Release,
+  Anleitung in [mcp/README.md](mcp/README.md)). Claude kann Tickets auflisten und lesen, Antwort-Entwürfe anlegen, ändern
+  und verwerfen, interne Notizen schreiben, Status und Priorität setzen und Textbausteine lesen. Die Erweiterung braucht
+  keine npm-Pakete, sie läuft mit dem Node.js von Claude Desktop.
+- **API-Schlüssel** unter *Mein Zugang → Claude-Zugang*: erzeugen (wird nur einmal angezeigt), Übersicht mit „zuletzt benutzt“,
+  widerrufen. Der Chef schaltet die Funktion unter *Verwaltung → Helpdesk → Einstellungen → Claude-Zugang* ein (Standard: aus),
+  sieht dort alle Schlüssel und kann jeden widerrufen.
+- **Antwort-Entwürfe:** neue Nachrichtenart „Entwurf“. Entwürfe gehen nicht an den Melder und erscheinen weder im
+  Melder-Portal noch im Ticket-Bericht. Im Ticket gibt es dafür die Knöpfe *Senden*, *Senden + Erledigt*, *Bearbeiten* und
+  *Verwerfen*. Die Ticketliste zeigt „✎ Entwurf“. Nachrichten über einen Schlüssel tragen den Hinweis „über Claude“.
+- API: `POST /api/v1/tickets/{id}/messages` mit `kind: "draft"`, `PATCH`/`DELETE /api/v1/tickets/{id}/messages/{mid}`
+  (nur Entwürfe), `POST /api/v1/tickets/{id}/messages/{mid}/send`. Anmeldung mit `Authorization: Bearer zm_…`.
+
+### Sicherheit
+- Ein Schlüssel gilt nur für eine feste Liste von Helpdesk-Endpunkten. Verwaltung, Benutzer, Sicherungen, Einstellungen,
+  Aufgaben, Zeiten usw. antworten mit 403, auch beim Chef. Senden an Melder geht nur mit dem Recht „darf Antworten senden“.
+  Am Ticket darf ein Schlüssel nur Status, Priorität, Kategorie und Bearbeiter ändern, nicht die Melder-Adresse.
+- Gespeichert wird nur der SHA-256-Hash. Schlüssel kommen nicht in die Datensicherung und bleiben beim Wiederherstellen
+  erhalten. Jeder ändernde Aufruf über einen Schlüssel steht im Änderungsprotokoll.
+
 ## [1.2.1] – 2026-12-06
 
 ### Behoben
@@ -338,6 +361,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.3.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.3.0
 [1.2.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.2.1
 [1.2.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.2.0
 [1.1.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.1.0

@@ -386,6 +386,13 @@
           <p class="muted small">Für die Hilfe-Seite in anderen Apps (iframe). Nur das öffentliche Formular – Portal, Anmeldung und Verwaltung
             bleiben gegen Einbetten geschützt. Mit <code>?embed=1&amp;app=Name&amp;v=Version</code> erscheint es ohne Kopfzeile und mit Systeminfo.</p>
         </fieldset>
+        <fieldset><legend>Claude-Zugang</legend>
+          <label class="inline"><input type="checkbox" id="hdApi"> Benutzer dürfen API-Schlüssel für Claude anlegen</label>
+          <p class="muted small">Jeder legt seinen Schlüssel selbst unter <i>Mein Zugang</i> an. Ein Schlüssel hat die Rechte seines Benutzers,
+            aber nur für den Helpdesk (Tickets lesen, Entwürfe und Notizen schreiben, Status setzen). Antworten senden darf er nur, wenn das beim
+            Anlegen erlaubt wurde. Abschalten sperrt alle Schlüssel sofort.</p>
+          <div id="hdApiKeys"></div>
+        </fieldset>
         <fieldset><legend>Aufbewahrung</legend>
           <label>Erledigte Tickets löschen nach
             <select id="hdRetention"><option value="3">3 Monaten</option><option value="6">6 Monaten</option><option value="12">12 Monaten</option>
@@ -593,6 +600,14 @@
       <p class="muted small" style="margin-top:-6px">Nur für dich, im Helpdesk unter „📋 Baustein“. Platzhalter: <code>{name}</code>, <code>{nummer}</code>,
         <code>{titel}</code>, <code>{bearbeiter}</code>, <code>{firma}</code>.</p>
       <div id="snipMine"></div>
+    </section>
+    <section class="card hidden" id="apiKeyCard">
+      <h2>Claude-Zugang (API-Schlüssel)</h2>
+      <p class="muted small" style="margin-top:-6px">Damit kann Claude (Erweiterung „Zeitmanagement“ in Claude Desktop) deine Tickets lesen und
+        Antworten als <b>Entwurf</b> anlegen. Der Schlüssel hat deine Rechte, aber nur für den Helpdesk. Er wird nur einmal angezeigt –
+        gut aufbewahren und niemandem geben.</p>
+      <div id="apiKeyBox"></div>
+      <div class="err" id="apiKeyErr"></div>
     </section>
     <section class="card" id="pwCard">
       <h2>Passwort ändern</h2>

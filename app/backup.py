@@ -73,8 +73,28 @@ def _strip_secrets(db: sqlite3.Connection) -> None:
     # Browser-Sitzungen gehören nicht in eine Sicherung (nach dem Wiederherstellen bleibt man trotzdem angemeldet)
     db.execute("DELETE FROM sessions")
     db.execute("DELETE FROM portal_sessions")
+    # API-Schlüssel (Claude-Zugang) sind Zugangsdaten → nicht in die Sicherung, beim Wiederherstellen bleiben die aktuellen
+    db.execute("DELETE FROM api_keys")
     db.commit()
     db.execute("VACUUM")
+
+
+def _live_api_keys(live: sqlite3.Connection) -> list:
+    try:
+        return [tuple(r) for r in live.execute(
+            "SELECT u.username, k.name, k.key_hash, k.prefix, k.can_send, k.created_at, k.last_used_at "
+            "FROM api_keys k JOIN users u ON u.id = k.user_id WHERE k.revoked_at IS NULL").fetchall()]
+    except sqlite3.OperationalError:  # Tabelle gibt es (noch) nicht
+        return []
+
+
+def _restore_api_keys(live: sqlite3.Connection, keys: list) -> None:
+    live.execute("DELETE FROM api_keys")  # Sicherungen enthalten keine Schlüssel – sicherheitshalber leeren
+    for username, name, key_hash, prefix, can_send, created_at, last_used_at in keys:
+        u = live.execute("SELECT id FROM users WHERE username = ? AND active = 1", (username,)).fetchone()
+        if u:
+            live.execute("INSERT OR IGNORE INTO api_keys(user_id, name, key_hash, prefix, can_send, created_at, last_used_at) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?)", (u[0], name, key_hash, prefix, can_send, created_at, last_used_at))
 
 
 def _snapshot(dest_gz: Path) -> int:
@@ -255,6 +275,7 @@ def restore(name: str, actor_id: Optional[int] = None) -> Dict:
                 sessions = [tuple(r) for r in live.execute(
                     "SELECT s.token_hash, s.created_at, s.expires_at, u.username "
                     "FROM sessions s JOIN users u ON u.id = s.user_id").fetchall()]
+                keys = _live_api_keys(live)
                 src.backup(live)
                 live.row_factory = sqlite3.Row
                 migrate(live)  # ältere Sicherung → aktuelles Schema
@@ -268,6 +289,7 @@ def restore(name: str, actor_id: Optional[int] = None) -> Dict:
                     if u:
                         live.execute("INSERT OR IGNORE INTO sessions(token_hash, user_id, created_at, expires_at) "
                                      "VALUES (?, ?, ?, ?)", (token_hash, u[0], created_at, expires_at))
+                _restore_api_keys(live, keys)
                 audit(live, actor_id, "backup_restored", name, f"vorher gesichert als {before['name']}")
             finally:
                 src.close()

@@ -50,8 +50,9 @@ jobs:
         if: env.NUR_FEED != '1'
         run: |
           ./synology/build_spk.sh
+          python3 mcp/build_mcpb.py   # Claude-Desktop-Erweiterung (Helpdesk)
           cd dist
-          sha256sum *.spk > SHA256SUMS.txt && cat SHA256SUMS.txt
+          sha256sum *.spk *.mcpb > SHA256SUMS.txt && cat SHA256SUMS.txt
 
       - name: Release-Notizen aus CHANGELOG.md
         if: env.NUR_FEED != '1'
@@ -69,6 +70,8 @@ jobs:
             echo "\`…-noarch.spk\` herunterladen → DSM → Paket-Zentrum → Manuelle Installation."
             echo "Ein Paket für alle Modelle mit DSM 7: Intel/AMD sowie ARMv8 und ARMv7."
             echo "Danach kommen Updates direkt übers Paket-Zentrum (siehe README → Updates)."
+            echo
+            echo "**Claude-Erweiterung:** \`zeitmanagement-…mcpb\` herunterladen und doppelt anklicken (Claude Desktop) – siehe [mcp/README.md](https://github.com/rinkelzz/zeitmanagement/blob/main/mcp/README.md)."
           } >> notes.md
           cat notes.md
 
@@ -77,7 +80,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$TAG" dist/*.spk dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+          gh release create "$TAG" dist/*.spk dist/*.mcpb dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
             --title "Zeitmanagement $TAG" --notes-file notes.md
 
       # Zusätzlich in die zentrale Paketquelle https://paket.lapalutschi.de (KeyHelp, per FTPS).

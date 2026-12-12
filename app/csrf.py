@@ -4,7 +4,7 @@ Der Login-Cookie hat über HTTPS SameSite=None (damit er im DSM-Fenster/iframe m
 könnte eine fremde Webseite deshalb im Namen eines angemeldeten Nutzers Daten ändern oder Admin-Aktionen auslösen.
 
 Regel für ändernde Anfragen (POST/PUT/PATCH/DELETE) an /api/:
-- Mit eigenem Header (X-Session-Token, Proxy-Schlüssel) ist alles gut – solche Header
+- Mit eigenem Header (X-Session-Token, Proxy-Schlüssel, „Authorization: Bearer zm_…“) ist alles gut – solche Header
   kann eine fremde Seite ohne CORS-Freigabe gar nicht setzen.
 - Sonst (nur Cookie): Moderne Browser melden mit Sec-Fetch-Site, woher die Anfrage kommt – „cross-site“ wird
   abgelehnt, „same-origin“ erlaubt. Sonst muss Origin (oder Referer) zur eigenen Adresse passen.
@@ -46,6 +46,8 @@ def blocked(method: str, path: str, headers) -> Optional[str]:
     if method.upper() not in UNSAFE or "/api/" not in path:
         return None
     if any(headers.get(h) for h in OWN_AUTH_HEADERS):
+        return None
+    if (headers.get("authorization") or "")[:10].lower() == "bearer zm_":
         return None
     site = (headers.get("sec-fetch-site") or "").lower()
     if site == "cross-site":

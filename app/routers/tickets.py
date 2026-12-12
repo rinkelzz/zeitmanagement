@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from .. import helpdesk as hd
 from .. import modules
 from ..access import get_project, project_filter, sees_all
-from .. import hdreport, mailin, netcfg, portal
+from .. import apikeys, hdreport, mailin, netcfg, portal
 from ..db import audit, get_db, get_setting, is_team, set_setting
 from ..mailer import valid_email
 from ..security import admin_user, current_user
@@ -29,6 +29,7 @@ router = APIRouter(prefix="/api/v1", tags=["Helpdesk"], dependencies=[Depends(mo
 SELECT = ("SELECT t.*, p.name AS project, p.color AS project_color, c.name AS customer, u.display_name AS assignee, "
           "k.name AS category, k.color AS category_color, "
           "(SELECT COUNT(*) FROM ticket_files f WHERE f.ticket_id = t.id) AS files, "
+          "(SELECT COUNT(*) FROM ticket_messages d WHERE d.ticket_id = t.id AND d.kind = 'draft') AS drafts, "
           "(SELECT COUNT(*) FROM time_entries e WHERE e.ticket_id = t.id AND e.end_utc IS NULL AND e.user_id = ?) AS mine_running "
           "FROM tickets t JOIN projects p ON p.id = t.project_id LEFT JOIN customers c ON c.id = p.customer_id "
           "LEFT JOIN users u ON u.id = t.assignee_id LEFT JOIN ticket_categories k ON k.id = t.category_id")
@@ -44,6 +45,7 @@ def ticket_out(r, seconds: int = 0) -> dict:
         "requester_name": r["requester_name"], "requester_email": r["requester_email"], "requester_phone": r["requester_phone"],
         "source": r["source"], "source_label": hd.SOURCES.get(r["source"], r["source"]),
         "unread": bool(r["unread"]), "files": r["files"], "running": bool(r["mine_running"]),
+        "drafts": r["drafts"] if "drafts" in r.keys() else 0,
         "created_at": local_iso(r["created_at"]), "updated_at": local_iso(r["updated_at"]), "done_at": local_iso(r["done_at"]),
         "seconds": seconds, "minutes": round(seconds / 60),
         "category_id": r["category_id"], "category": r["category"], "category_color": r["category_color"],
@@ -204,7 +206,8 @@ def _detail(conn, user, row) -> dict:
     total = sum(seconds_of(e) for e in entries)
     out = ticket_out(row, total)
     out["messages"] = [{"id": m["id"], "kind": m["kind"], "author": m["user_name"] or m["author_name"] or "",
-                        "author_id": m["author_id"], "body": m["body"], "created_at": local_iso(m["created_at"])} for m in msgs]
+                        "author_id": m["author_id"], "body": m["body"], "created_at": local_iso(m["created_at"]),
+                        "via": m["via"] if "via" in m.keys() else ""} for m in msgs]
     out["attachments"] = [{"id": f["id"], "message_id": f["message_id"], "name": f["name"], "mime": f["mime"], "size": f["size"],
                            "from_requester": f["uploaded_by"] is None, "created_at": local_iso(f["created_at"])} for f in files]
     out["times"] = [{"id": e["id"], "user_id": e["user_id"], "user_name": e["user_name"], "start": local_iso(e["start_utc"]),
@@ -249,11 +252,17 @@ def set_status(conn, user, row, status: str, background: Optional[BackgroundTask
         background.add_task(hd.mail_done, row["id"])
 
 
+# Was ein API-Schlüssel am Ticket ändern darf – Melder-Adresse und Projekt nicht (sonst ließen sich Antworten umleiten)
+API_KEY_FIELDS = {"status", "priority", "category_id", "assignee_id"}
+
+
 @router.patch("/tickets/{ticket_id}")
-def update(ticket_id: int, data: TicketUpdate, background: BackgroundTasks, user=Depends(current_user),
+def update(ticket_id: int, data: TicketUpdate, background: BackgroundTasks, request: Request, user=Depends(current_user),
            conn: sqlite3.Connection = Depends(get_db)):
     row = _get(conn, user, ticket_id)
     ch = data.model_dump(exclude_unset=True)
+    if getattr(request.state, "api_key", None) and set(ch) - API_KEY_FIELDS:
+        raise HTTPException(403, "Mit einem API-Schlüssel lassen sich nur Status, Priorität, Kategorie und Bearbeiter ändern")
     nr = hd.number(row["year"], row["seq"])
     now = now_utc_str()
     if ch.get("project_id") is not None and data.project_id != row["project_id"]:
@@ -300,40 +309,118 @@ def update(ticket_id: int, data: TicketUpdate, background: BackgroundTasks, user
 
 
 class MessageIn(BaseModel):
-    kind: str = Field("reply", description="reply (Antwort an den Melder, per Mail) oder note (interne Notiz)")
+    kind: str = Field("reply", description="reply (Antwort an den Melder, per Mail), note (interne Notiz) "
+                                           "oder draft (Entwurf einer Antwort – geht erst nach Freigabe raus)")
     body: str = Field(..., min_length=1, max_length=20000)
     file_ids: List[int] = Field(default_factory=list, description="vorher hochgeladene Dateien, die zu dieser Nachricht gehören")
-    done: bool = Field(False, description="danach auf „erledigt“ setzen")
+    done: bool = Field(False, description="danach auf „erledigt“ setzen (nicht bei Entwürfen)")
+
+
+def _check_reply_possible(row) -> None:
+    if not valid_email(row["requester_email"]):
+        raise HTTPException(400, "Für dieses Ticket ist keine E-Mail-Adresse des Melders hinterlegt – bitte eine interne Notiz schreiben "
+                                 "oder die Adresse beim Melder eintragen.")
+
+
+def _after_reply(conn, user, row, message_id: int, done: bool, background: BackgroundTasks) -> None:
+    """Was nach einer Antwort an den Melder passiert: Erstreaktion, Status, Mail, ggf. erledigt."""
+    now = now_utc_str()
+    conn.execute("UPDATE tickets SET first_response_at = ? WHERE id = ? AND first_response_at IS NULL", (now, row["id"]))
+    conn.execute("UPDATE tickets SET updated_at = ? WHERE id = ?", (now, row["id"]))
+    audit(conn, user["id"], "ticket_replied", f"ticket:{row['id']}", hd.number(row["year"], row["seq"]))
+    if row["status"] == "new":
+        set_status(conn, user, row, "open", None)
+        row = _get(conn, user, row["id"])
+    background.add_task(hd.mail_reply, row["id"], message_id)
+    if done:
+        set_status(conn, user, row, "done", background)
 
 
 @router.post("/tickets/{ticket_id}/messages", status_code=201)
-def add_message(ticket_id: int, data: MessageIn, background: BackgroundTasks, user=Depends(current_user),
+def add_message(ticket_id: int, data: MessageIn, background: BackgroundTasks, request: Request, user=Depends(current_user),
                 conn: sqlite3.Connection = Depends(get_db)):
     row = _get(conn, user, ticket_id)
-    if data.kind not in ("reply", "note"):
-        raise HTTPException(400, "Art muss reply oder note sein")
-    if data.kind == "reply" and not valid_email(row["requester_email"]):
-        raise HTTPException(400, "Für dieses Ticket ist keine E-Mail-Adresse des Melders hinterlegt – bitte eine interne Notiz schreiben "
-                                 "oder die Adresse beim Melder eintragen.")
+    if data.kind not in ("reply", "note", "draft"):
+        raise HTTPException(400, "Art muss reply, note oder draft sein")
+    if data.kind == "reply":
+        apikeys.require_send(request)
+        _check_reply_possible(row)
+    if data.kind == "draft" and data.done:
+        raise HTTPException(400, "Ein Entwurf kann das Ticket nicht erledigen – erst beim Senden")
     now = now_utc_str()
-    cur = conn.execute("INSERT INTO ticket_messages(ticket_id, kind, author_id, author_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                       (ticket_id, data.kind, user["id"], user["display_name"], data.body.strip(), now))
+    cur = conn.execute("INSERT INTO ticket_messages(ticket_id, kind, author_id, author_name, body, created_at, via) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (ticket_id, data.kind, user["id"], user["display_name"], data.body.strip(), now, _via(request)))
     mid = cur.lastrowid
-    conn.execute("UPDATE tickets SET first_response_at = ? WHERE id = ? AND first_response_at IS NULL", (now, ticket_id))
     if data.file_ids:
         ids = list(dict.fromkeys(data.file_ids))[:20]
         conn.execute(f"UPDATE ticket_files SET message_id = ? WHERE ticket_id = ? AND message_id IS NULL AND uploaded_by = ? "
                      f"AND id IN ({','.join('?' * len(ids))})", [mid, ticket_id, user["id"]] + ids)
-    conn.execute("UPDATE tickets SET updated_at = ? WHERE id = ?", (now, ticket_id))
-    audit(conn, user["id"], "ticket_replied" if data.kind == "reply" else "ticket_note", f"ticket:{ticket_id}",
-          hd.number(row["year"], row["seq"]))
     if data.kind == "reply":
-        if row["status"] == "new":
-            set_status(conn, user, row, "open", None)
-            row = _get(conn, user, ticket_id)
-        background.add_task(hd.mail_reply, ticket_id, mid)
+        _after_reply(conn, user, row, mid, data.done, background)
+        return _detail(conn, user, _get(conn, user, ticket_id))
+    conn.execute("UPDATE tickets SET updated_at = ? WHERE id = ?", (now, ticket_id))
+    audit(conn, user["id"], "ticket_note" if data.kind == "note" else "ticket_draft", f"ticket:{ticket_id}",
+          hd.number(row["year"], row["seq"]))
     if data.done:
         set_status(conn, user, row, "done", background)
+    return _detail(conn, user, _get(conn, user, ticket_id))
+
+
+def _via(request: Request) -> str:
+    """Name des API-Schlüssels, über den die Nachricht kam (z. B. „Claude“) – leer bei Menschen in der Oberfläche."""
+    key = getattr(request.state, "api_key", None)
+    return key["name"] if key else ""
+
+
+def _draft(conn, ticket_id: int, message_id: int):
+    m = conn.execute("SELECT * FROM ticket_messages WHERE id = ? AND ticket_id = ? AND kind = 'draft'",
+                     (message_id, ticket_id)).fetchone()
+    if not m:
+        raise HTTPException(404, "Entwurf nicht gefunden (schon gesendet oder verworfen?)")
+    return m
+
+
+class DraftUpdate(BaseModel):
+    body: str = Field(..., min_length=1, max_length=20000)
+
+
+@router.patch("/tickets/{ticket_id}/messages/{message_id}")
+def update_draft(ticket_id: int, message_id: int, data: DraftUpdate, request: Request, user=Depends(current_user),
+                 conn: sqlite3.Connection = Depends(get_db)):
+    """Nur Entwürfe lassen sich ändern – gesendete Antworten und Notizen bleiben, wie sie sind."""
+    row = _get(conn, user, ticket_id)
+    _draft(conn, ticket_id, message_id)
+    conn.execute("UPDATE ticket_messages SET body = ?, via = ? WHERE id = ?", (data.body.strip(), _via(request), message_id))
+    audit(conn, user["id"], "ticket_draft_changed", f"ticket:{ticket_id}", hd.number(row["year"], row["seq"]))
+    return _detail(conn, user, _get(conn, user, ticket_id))
+
+
+@router.delete("/tickets/{ticket_id}/messages/{message_id}")
+def discard_draft(ticket_id: int, message_id: int, user=Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
+    row = _get(conn, user, ticket_id)
+    _draft(conn, ticket_id, message_id)
+    conn.execute("UPDATE ticket_files SET message_id = NULL WHERE message_id = ?", (message_id,))
+    conn.execute("DELETE FROM ticket_messages WHERE id = ?", (message_id,))
+    audit(conn, user["id"], "ticket_draft_discarded", f"ticket:{ticket_id}", hd.number(row["year"], row["seq"]))
+    return _detail(conn, user, _get(conn, user, ticket_id))
+
+
+class DraftSend(BaseModel):
+    done: bool = Field(False, description="danach auf „erledigt“ setzen")
+
+
+@router.post("/tickets/{ticket_id}/messages/{message_id}/send")
+def send_draft(ticket_id: int, message_id: int, background: BackgroundTasks, request: Request,
+               data: Optional[DraftSend] = None, user=Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
+    """Entwurf als Antwort an den Melder senden. Absender ist, wer sendet."""
+    apikeys.require_send(request)
+    row = _get(conn, user, ticket_id)
+    _draft(conn, ticket_id, message_id)
+    _check_reply_possible(row)
+    conn.execute("UPDATE ticket_messages SET kind = 'reply', author_id = ?, author_name = ?, created_at = ?, via = ? WHERE id = ?",
+                 (user["id"], user["display_name"], now_utc_str(), _via(request), message_id))
+    _after_reply(conn, user, row, message_id, bool(data and data.done), background)
     return _detail(conn, user, _get(conn, user, ticket_id))
 
 
@@ -413,7 +500,8 @@ def delete(ticket_id: int, admin=Depends(admin_user), conn: sqlite3.Connection =
 
 # --- Verwaltung: Formular-Links und Einstellungen ---------------------------------
 
-HD_KEYS = ("hd_mail_confirm", "hd_mail_reply", "hd_mail_done", "hd_notify_new", "hd_attachments", "hd_portal", "hd_form_embed")
+HD_KEYS = ("hd_mail_confirm", "hd_mail_reply", "hd_mail_done", "hd_notify_new", "hd_attachments", "hd_portal", "hd_form_embed",
+           "hd_api")
 
 
 def hd_settings(conn) -> dict:
@@ -438,6 +526,7 @@ class HdSettingsIn(BaseModel):
     retention_months: Optional[int] = Field(None, ge=0, le=120, description="0 = nie löschen")
     form_embed: Optional[bool] = Field(None, description="Meldeformular darf in fremde Seiten eingebettet werden (iframe)")
     public_url: Optional[str] = Field(None, max_length=200, description="Öffentliche Melder-Adresse, z. B. https://support.example.de – leer = aus")
+    api: Optional[bool] = Field(None, description="Claude-Zugang: Benutzer dürfen API-Schlüssel für den Helpdesk anlegen")
 
 
 @router.get("/helpdesk/settings")
