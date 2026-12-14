@@ -47,6 +47,25 @@ Danach z. B.: *„Trag mir ein: Physio Henze Theorg-Update bis Freitag.“* · *
 installieren. Der Schlüssel bleibt gültig, er ist zunächst ein reiner Helpdesk-Schlüssel. Hake unter *Mein Zugang* zusätzlich
 „Aufgaben“ an.
 
+## In anderen Programmen (Codex, ChatGPT Desktop …)
+
+Jedes Programm, das lokale MCP-Server starten kann, kann die Erweiterung nutzen. Dazu die Datei `server/index.js` aus der
+`.mcpb` entpacken (eine `.mcpb` ist eine ZIP-Datei), am besten als `zeitmanagement.cjs`, und mit Node.js (ab 18) starten:
+
+- **Befehl:** `node` (bzw. der volle Pfad, z. B. `C:\Program Files\nodejs\node.exe`)
+- **Argument:** Pfad zur `zeitmanagement.cjs`
+- **Adresse und Schlüssel:** als Umgebungsvariablen `ZM_URL` und `ZM_API_KEY`. Wenn das Programm die nicht weitergibt,
+  daneben eine Datei `zeitmanagement.json` legen:
+
+  ```json
+  { "url": "http://192.168.1.10:8770", "key": "zm_…" }
+  ```
+
+  Alternativ gehen die Argumente `--url=…` und `--key=…`. `verbindung_pruefen` zeigt, woher die Werte kamen.
+
+Für das Programm am besten einen eigenen Schlüssel erzeugen, dann lässt er sich getrennt widerrufen. Die Datei mit dem
+Schlüssel nicht in synchronisierte oder geteilte Ordner legen.
+
 ## Sicherheit
 
 - Der Schlüssel hat die Rechte seines Benutzers, aber **nur für seine Bereiche** (Helpdesk und/oder Aufgaben), und nur

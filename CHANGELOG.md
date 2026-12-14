@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.4.3] – 2026-12-14
+
+### Neu
+- Die Claude-Erweiterung läuft auch in anderen Programmen mit lokalem MCP, zum Beispiel Codex oder ChatGPT Desktop.
+  Gibt das Programm die Umgebungsvariablen nicht weiter, liest sie Adresse und Schlüssel aus Argumenten
+  (`--url=… --key=…`) oder aus einer Datei `zeitmanagement.json` neben der Server-Datei. `verbindung_pruefen`
+  zeigt, woher Adresse und Schlüssel kamen. Die App selbst ist unverändert.
+
 ## [1.4.2] – 2026-12-14
 
 ### Behoben
@@ -407,6 +415,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.4.3]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.3
 [1.4.2]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.2
 [1.4.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.1
 [1.4.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.0

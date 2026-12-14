@@ -11,7 +11,39 @@
 // Umgebung (setzt Claude Desktop aus den Einstellungen der Erweiterung):
 //   ZM_URL      Adresse der App, z. B. http://192.168.1.10:8770
 //   ZM_API_KEY  API-Schlüssel (Zeitmanagement → Mein Zugang → Claude-Zugang)
+// Für andere Programme (z. B. Codex/ChatGPT Desktop), die Umgebungsvariablen nicht zuverlässig weitergeben, geht auch:
+//   Argumente   --url=http://… --key=zm_…
+//   Datei       zeitmanagement.json neben dieser Datei: { "url": "http://…", "key": "zm_…" }
+// Reihenfolge: Umgebungsvariable → Argument → Datei (leere oder nicht ersetzte ${…}-Werte zählen nicht).
 "use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+function fromArgs(name) {
+  const hit = process.argv.slice(2).find(a => a.startsWith(`--${name}=`));
+  return hit ? hit.slice(name.length + 3) : "";
+}
+
+function fromFile() {
+  const dirs = [path.dirname(process.argv[1] || __filename), __dirname];
+  for (const d of dirs) {
+    try { return { ...JSON.parse(fs.readFileSync(path.join(d, "zeitmanagement.json"), "utf8")), _file: path.join(d, "zeitmanagement.json") }; }
+    catch (e) { /* nächster Ort */ }
+  }
+  return {};
+}
+
+const FILE_CFG = fromFile();
+function setting(envName, argName, fileKey) {
+  const usable = v => v && String(v).trim() && !/\$\{/.test(String(v));
+  if (usable(process.env[envName])) return { value: process.env[envName], from: "Umgebungsvariable " + envName };
+  if (usable(fromArgs(argName))) return { value: fromArgs(argName), from: "Argument --" + argName };
+  if (usable(FILE_CFG[fileKey])) return { value: FILE_CFG[fileKey], from: "Datei " + FILE_CFG._file };
+  return { value: process.env[envName] || "", from: "nirgends eingetragen" };
+}
+const URL_CFG = setting("ZM_URL", "url", "url");
+const KEY_CFG = setting("ZM_API_KEY", "key", "key");
 
 const VERSION = "1.4.0";
 const MIN_APP = "1.4.0";
@@ -19,8 +51,8 @@ const MIN_APP = "1.4.0";
 function clean(v) {
   return String(v || "").trim().replace(/^["'„“]+|["'“”]+$/g, "").replace(/^(ZM_API_KEY|ZM_URL)\s*=\s*/i, "").replace(/^Bearer\s+/i, "").trim();
 }
-const BASE = clean(process.env.ZM_URL).replace(/\/+$/, "");
-const RAW_KEY = String(process.env.ZM_API_KEY || "");
+const BASE = clean(URL_CFG.value).replace(/\/+$/, "");
+const RAW_KEY = String(KEY_CFG.value || "");
 const KEY = clean(RAW_KEY).replace(/\s+/g, "");
 
 // Beschreibung des eingetragenen Schlüssels ohne ihn preiszugeben (für die Fehlersuche)
@@ -38,7 +70,7 @@ const FALLBACK_INSTRUCTIONS = "Zeitmanagement (Aufgaben und Helpdesk). Antworten
 class ApiError extends Error {}
 
 async function api(method, path, body, timeout = TIMEOUT_MS) {
-  if (!BASE) throw new ApiError("Keine Adresse eingetragen – in Claude Desktop bei der Erweiterung „Zeitmanagement“ die Adresse der App eintragen (z. B. http://192.168.1.10:8770).");
+  if (!BASE) throw new ApiError("Keine Adresse eingetragen – in Claude Desktop bei der Erweiterung „Zeitmanagement“ die Adresse der App eintragen (z. B. http://192.168.1.10:8770). In anderen Programmen: Argument --url=… oder Datei zeitmanagement.json neben der Server-Datei.");
   if (!/^https?:\/\//i.test(BASE)) throw new ApiError("Die Adresse muss mit http:// oder https:// beginnen.");
   if (!KEY) throw new ApiError("Kein API-Schlüssel eingetragen – im Zeitmanagement unter Mein Zugang → Claude-Zugang erzeugen.");
   if (!KEY.startsWith("zm_") || /\$\{/.test(RAW_KEY)) throw new ApiError("API-Schlüssel nicht verwendbar: " + keyInfo() + ".");
@@ -86,9 +118,10 @@ async function check() {
     const scopes = { helpdesk: "Helpdesk", tasks: "Aufgaben" };
     return [`Verbunden mit ${BASE}.`, `Zeitmanagement ${d.version}, Erweiterung ${VERSION}.`, `Angemeldet als: ${d.user} (${keyInfo()}).`,
             `Bereiche: ${(d.scopes || []).map(s => scopes[s] || s).join(", ") || "keine (Modul abgeschaltet?)"}.`,
-            `${d.tools.length} Werkzeuge verfügbar: ${d.tools.map(t => t.name).join(", ")}.`, `Heute: ${d.today}.`].join("\n");
+            `${d.tools.length} Werkzeuge verfügbar: ${d.tools.map(t => t.name).join(", ")}.`, `Heute: ${d.today}.`,
+            `Adresse aus: ${URL_CFG.from} · Schlüssel aus: ${KEY_CFG.from}.`].join("\n");
   } catch (e) {
-    return `Keine Verbindung (Erweiterung ${VERSION}, Adresse ${BASE || "–"}): ` + e.message;
+    return `Keine Verbindung (Erweiterung ${VERSION}, Adresse ${BASE || "–"} aus ${URL_CFG.from}, Schlüssel aus ${KEY_CFG.from}): ` + e.message;
   }
 }
 
