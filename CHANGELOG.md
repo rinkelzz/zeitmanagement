@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.5.2] – 2026-12-14
+
+### Geändert
+- Doku, Beispiele, Tests und Screenshots enthalten keine echten Kundendaten mehr: Beispielnamen statt Kunden, Namen in
+  Screenshots verpixelt. Obsidian-Wissen 1.0.2 mit neutralen Beispielen in den Einstellungen. Funktional unverändert.
+
 ## [1.5.1] – 2026-12-14
 
 ### Geändert
@@ -440,6 +446,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.5.2]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.5.2
 [1.5.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.5.1
 [1.5.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.5.0
 [1.4.3]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.3
