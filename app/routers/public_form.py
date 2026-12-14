@@ -71,7 +71,8 @@ def page(token: str, conn: sqlite3.Connection = Depends(get_db)):
 @router.get("/api/v1/public/form/{token}")
 def form_info(token: str, conn: sqlite3.Connection = Depends(get_db)):
     f = _form(conn, token)
-    return {"company": get_setting(conn, "company_name"), "customer": f["customer"], "project": f["project"],
+    # Projekt- und Kundennamen sind intern und gehen nicht ans öffentliche Formular (ab 1.5.1)
+    return {"company": get_setting(conn, "company_name"),
             "hint": get_setting(conn, "hd_form_hint"), "privacy_url": get_setting(conn, "hd_privacy_url"),
             "attachments": get_setting(conn, "hd_attachments") == "1",
             "max_files": hd.MAX_FILES, "max_mb": hd.MAX_FILE_BYTES // 1048576,

@@ -71,6 +71,7 @@ def test_form_shows_only_its_categories_and_requires_one(env):
     assert [x["name"] for x in info["categories"]] == ["IT", "Theorg", "Webseite"]
     assert info["category_required"] is True
     assert "project_id" not in str(info["categories"])   # keine internen Projekte nach außen
+    assert "project" not in info and "customer" not in info and "Henze" not in str(info)
     assert send(env["token"]).status_code == 400
     r = send(env["token"], env["cats"]["Blog-Fehler"])   # gibt es, gehört aber nicht zu diesem Formular
     assert r.status_code == 400 and "aus der Liste" in r.json()["detail"]

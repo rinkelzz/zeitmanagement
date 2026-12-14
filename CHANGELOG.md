@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.5.1] – 2026-12-14
+
+### Geändert
+- **Öffentliches Meldeformular:** Unter dem Firmennamen steht jetzt „Support-Anfrage“ statt „Meldung für Kunde · Projekt“.
+  Interne Projekt- und Kundennamen gehen nicht mehr ans Formular, auch nicht über die API (`/api/v1/public/form/…`).
+  So ist klar: Die Meldung geht an deinen Helpdesk, nicht an den Kunden.
+
 ## [1.5.0] – 2026-12-14
 
 ### Neu
@@ -433,6 +440,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.5.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.5.1
 [1.5.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.5.0
 [1.4.3]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.3
 [1.4.2]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.2

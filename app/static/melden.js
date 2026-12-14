@@ -52,7 +52,7 @@
     const company = info.company || "Support";
     $("pCompany").textContent = company;
     $("pLogoTxt").textContent = initials(company);
-    $("pFor").textContent = "Meldung für " + (info.customer ? info.customer + " · " : "") + info.project;
+    $("pFor").textContent = "Support-Anfrage";   // keine internen Projekt-/Kundennamen nach außen (ab 1.5.1)
     $("pFoot").textContent = company;
     document.title = "Problem melden – " + company;
     try {
