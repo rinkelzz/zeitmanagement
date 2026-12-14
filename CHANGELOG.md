@@ -2,10 +2,17 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.4.1] – 2026-12-14
+
+### Behoben
+- **Claude-Erweiterungen starteten in Claude Desktop nicht** („Request timed out“): Claude Desktop lädt die Erweiterung über
+  seinen eingebauten Node so, dass die Startprüfung `require.main === module` nicht zutraf. Der Server hat deshalb nie auf
+  `initialize` geantwortet. Betrifft `zeitmanagement-1.4.0.mcpb` (auch schon 1.3.0) und `obsidian-wissen-1.0.0.mcpb`.
+  Neu: `zeitmanagement-1.4.1.mcpb` und `obsidian-wissen-1.0.1.mcpb`. Die App selbst ist unverändert, ein Update des Pakets
+  ist nicht nötig.
 
 ### Neu
-- **Obsidian-Wissen 1.0.0**, eine zweite Claude-Desktop-Erweiterung (`obsidian-wissen-1.0.0.mcpb`, Ordner `mcp-obsidian/`).
+- **Obsidian-Wissen 1.0.0**, eine zweite Claude-Desktop-Erweiterung (`obsidian-wissen-1.0.1.mcpb`, Ordner `mcp-obsidian/`).
   Claude kann damit freigegebene Ordner eines Obsidian-Vaults durchsuchen (Notizen und PDFs) und lesen und nach Freigabe
   neue Notizen in einem Schreib-Ordner anlegen. Überschrieben oder gelöscht wird nie etwas. Mit Vorlage für ein
   Claude-Projekt „Helpdesk“. Der Release-Workflow baut die Erweiterung mit.
@@ -392,6 +399,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.4.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.1
 [1.4.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.0
 [1.3.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.3.0
 [1.2.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.2.1

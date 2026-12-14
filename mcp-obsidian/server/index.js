@@ -310,7 +310,9 @@ async function handle(msg) {
   }
 }
 
-if (require.main === module) {
+// Immer starten: Claude Desktop lädt die Datei mit seinem eingebauten Node so, dass require.main nicht diese Datei ist –
+// mit einer require.main-Prüfung würde der Server nie auf „initialize“ antworten (Zeitüberschreitung).
+{
   let buf = "";
   let chain = Promise.resolve();
   process.stdin.setEncoding("utf8");

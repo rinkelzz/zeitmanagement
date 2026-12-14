@@ -119,3 +119,15 @@ def test_unreachable_app_still_lists_check_tool():
     assert [t["name"] for t in out[2]["result"]["tools"]] == ["verbindung_pruefen"]
     assert "nicht erreichbar" in out[3]["result"]["content"][0]["text"]
     assert out[4]["result"]["isError"]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node nicht installiert")
+@pytest.mark.parametrize("entry", ["mcp/server/index.js", "mcp-obsidian/server/index.js"])
+def test_answers_when_loaded_by_wrapper(entry):
+    """Claude Desktop startet die Erweiterung über einen eigenen Lader – der Server muss trotzdem auf initialize antworten."""
+    msg = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}})
+    code = f"require({json.dumps(str(ROOT / entry))})"
+    p = subprocess.run(["node", "-e", code], input=msg + "\n", capture_output=True, text=True, timeout=30,
+                       env={**os.environ, "ZM_URL": "http://127.0.0.1:9", "ZM_API_KEY": "zm_" + "x" * 48})
+    out = json.loads(p.stdout.splitlines()[0])
+    assert out["id"] == 1 and out["result"]["serverInfo"]["version"]

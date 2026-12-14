@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "obsidian-wissen",
   "display_name": "Obsidian-Wissen",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Freigegebene Ordner deines Obsidian-Vaults durchsuchen und lesen (Notizen und PDFs) und neue Notizen anlegen.",
   "long_description": "Gibt Claude Zugriff auf ausgewählte Ordner deines Obsidian-Vaults – zum Beispiel deine Anleitungen und Protokolle zu einer Software beim Kunden. Claude kann darin suchen (Volltext, auch in PDFs), Notizen lesen und nach deiner Freigabe neue Notizen (z. B. gelöste Probleme) in einem festgelegten Ordner anlegen. Alles andere im Vault bleibt unsichtbar, nichts wird überschrieben oder gelöscht. Obsidian muss nicht laufen.",
   "author": {
