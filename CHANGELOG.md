@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Neu
+- **Obsidian-Wissen 1.0.0**, eine zweite Claude-Desktop-Erweiterung (`obsidian-wissen-1.0.0.mcpb`, Ordner `mcp-obsidian/`).
+  Claude kann damit freigegebene Ordner eines Obsidian-Vaults durchsuchen (Notizen und PDFs) und lesen und nach Freigabe
+  neue Notizen in einem Schreib-Ordner anlegen. Überschrieben oder gelöscht wird nie etwas. Mit Vorlage für ein
+  Claude-Projekt „Helpdesk“. Der Release-Workflow baut die Erweiterung mit.
+
 ## [1.4.0] – 2026-12-14
 
 ### Neu

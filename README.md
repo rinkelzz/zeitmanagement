@@ -314,6 +314,11 @@ Ein Entwurf geht nicht an den Melder, sondern steht im Ticket mit den Knöpfen *
 
 Die Werkzeuge liefert die App selbst, neue kommen also mit dem Paket-Update. Einzelheiten: [mcp/README.md](mcp/README.md).
 
+**Antworten aus deinem Wissen:** Die zweite Erweiterung **Obsidian-Wissen** (`obsidian-wissen-<version>.mcpb`, ebenfalls im
+Release) gibt Claude Lesezugriff auf ausgewählte Ordner deines Obsidian-Vaults, Notizen und PDFs. So entstehen Antwort-Entwürfe
+aus deinen eigenen Anleitungen, und gelöste Probleme landen nach Freigabe als neue Notiz wieder in Obsidian. Anleitung und
+Vorlage für ein Claude-Projekt „Helpdesk“: [mcp-obsidian/README.md](mcp-obsidian/README.md).
+
 | | |
 |---|---|
 | ![Entwurf von Claude im Ticket](docs/screenshots/claude-entwurf.png) | ![Claude-Zugang unter Mein Zugang](docs/screenshots/claude-zugang.png) |

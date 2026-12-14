@@ -50,7 +50,8 @@ jobs:
         if: env.NUR_FEED != '1'
         run: |
           ./synology/build_spk.sh
-          python3 mcp/build_mcpb.py   # Claude-Desktop-Erweiterung (Helpdesk)
+          python3 mcp/build_mcpb.py   # Claude-Desktop-Erweiterung (Zeitmanagement)
+          python3 mcp-obsidian/build_mcpb.py   # Claude-Desktop-Erweiterung (Obsidian-Wissen)
           cd dist
           sha256sum *.spk *.mcpb > SHA256SUMS.txt && cat SHA256SUMS.txt
 
@@ -71,7 +72,7 @@ jobs:
             echo "Ein Paket für alle Modelle mit DSM 7: Intel/AMD sowie ARMv8 und ARMv7."
             echo "Danach kommen Updates direkt übers Paket-Zentrum (siehe README → Updates)."
             echo
-            echo "**Claude-Erweiterung:** \`zeitmanagement-…mcpb\` herunterladen und doppelt anklicken (Claude Desktop) – siehe [mcp/README.md](https://github.com/rinkelzz/zeitmanagement/blob/main/mcp/README.md)."
+            echo "**Claude-Erweiterungen:** \`zeitmanagement-…mcpb\` (Aufgaben + Helpdesk, siehe [mcp/README.md](https://github.com/rinkelzz/zeitmanagement/blob/main/mcp/README.md)) und \`obsidian-wissen-…mcpb\` (Wissen aus Obsidian, siehe [mcp-obsidian/README.md](https://github.com/rinkelzz/zeitmanagement/blob/main/mcp-obsidian/README.md)) – in Claude Desktop installieren."
           } >> notes.md
           cat notes.md
 
