@@ -501,6 +501,12 @@ CREATE TABLE IF NOT EXISTS api_keys (
         conn.execute("ALTER TABLE ticket_messages ADD COLUMN via TEXT NOT NULL DEFAULT ''")
 
 
+def _m13_api_scopes(conn: sqlite3.Connection) -> None:
+    """Version 1.4: API-Schlüssel bekommen Bereiche (helpdesk, tasks) – bestehende bleiben reine Helpdesk-Schlüssel."""
+    if "scopes" not in _columns(conn, "api_keys"):
+        conn.execute("ALTER TABLE api_keys ADD COLUMN scopes TEXT NOT NULL DEFAULT 'helpdesk'")
+
+
 # Version → Schritt. Nur anhängen, nie ändern!
 MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _m1_basis,
@@ -515,6 +521,7 @@ MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     10: _m10_komfort,
     11: _m11_app_hilfe,
     12: _m12_api_keys,
+    13: _m13_api_scopes,
 }
 SCHEMA_VERSION = max(MIGRATIONS)
 
@@ -565,7 +572,7 @@ DEFAULT_SETTINGS = {
     "hd_public_url": "",         # öffentliche Melder-Adresse (nur Formular + Portal), z. B. https://support.example.de
     "hd_form_embed": "0",        # Meldeformular darf in fremde Seiten eingebettet werden (iframe, z. B. Hilfe-Seite einer App)
     "hd_retention_months": "12",  # erledigte Tickets nach so vielen Monaten löschen, 0 = nie
-    "hd_api": "0",               # API-Schlüssel (Claude-Zugang) erlaubt
+    "hd_api": "0",               # API-Schlüssel (Claude-Zugang) erlaubt – ab 1.4 für alle Bereiche, nicht nur Helpdesk
     # Helpdesk: Meldungen per E-Mail-Postfach (IMAP)
     "imap_enabled": "0",
     "imap_host": "",

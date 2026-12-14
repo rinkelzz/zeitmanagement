@@ -2,6 +2,29 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.4.0] – 2026-12-14
+
+### Neu
+- **Aufgaben über Claude:** Claude kann Aufgaben eintragen (`aufgabe_anlegen`, auch mit Schnelleingabe), auflisten
+  (meine, heute, überfällig, künftig, ohne Liste, pro Liste), ändern und abhaken. Dazu kommt `listen_auflisten`, um die
+  passende Liste oder das Kundenprojekt zu finden. Löschen kann Claude nicht.
+- **Schlüssel mit Bereichen:** Beim Anlegen „Helpdesk“ und/oder „Aufgaben“ anhaken. Bereiche und Sende-Recht lassen sich
+  in der Tabelle unter *Mein Zugang* nachträglich ändern, der Schlüssel bleibt derselbe. Bestehende Schlüssel sind reine
+  Helpdesk-Schlüssel.
+- **Werkzeuge kommen von der App:** `GET /api/v1/mcp/tools` und `POST /api/v1/mcp/call` (nur mit API-Schlüssel). Die
+  Erweiterung `zeitmanagement-1.4.0.mcpb` reicht nur noch durch. Neue Werkzeuge kommen künftig mit dem Paket-Update,
+  ohne die Erweiterung neu zu installieren. Neues Werkzeug `verbindung_pruefen` zeigt Version, Benutzer und Bereiche oder den Fehler.
+
+### Geändert
+- Der Schalter **Claude-Zugang** steht jetzt unter *Verwaltung → Module* (vorher Helpdesk-Einstellungen), mit Übersicht
+  aller Schlüssel. Claude-Zugang geht damit auch ohne Helpdesk-Modul.
+- Die Erweiterung heißt jetzt „Zeitmanagement“. Beim Umstieg von 1.3 die alte Erweiterung „Zeitmanagement Helpdesk“
+  entfernen und die neue installieren. Die alte funktioniert mit 1.4 weiter, kennt aber keine Aufgaben.
+
+### Sicherheit
+- Ein Bereich gilt nur, solange sein Modul eingeschaltet ist. Jeder ändernde Werkzeug-Aufruf steht mit Werkzeugname im
+  Änderungsprotokoll.
+
 ## [1.3.0] – 2026-12-12
 
 ### Neu
@@ -361,6 +384,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.4.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.0
 [1.3.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.3.0
 [1.2.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.2.1
 [1.2.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.2.0

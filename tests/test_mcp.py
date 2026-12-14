@@ -1,4 +1,5 @@
-"""1.3: MCP-Erweiterung für Claude Desktop – Manifest, Paket und Ende-zu-Ende gegen eine laufende App (braucht node)."""
+"""MCP-Erweiterung für Claude Desktop – Manifest, Paket und Ende-zu-Ende gegen eine laufende App (braucht node).
+Ab 1.4 reicht die Erweiterung nur durch, die Werkzeuge kommen aus app/mcp_tools.py."""
 import json
 import os
 import shutil
@@ -27,9 +28,9 @@ def test_manifest_matches_server_tools():
     manifest = json.loads((ROOT / "mcp" / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["server"]["mcp_config"]["env"] == {"ZM_URL": "${user_config.url}", "ZM_API_KEY": "${user_config.api_key}"}
     assert manifest["user_config"]["api_key"]["sensitive"] is True
-    src = (ROOT / "mcp" / "server" / "index.js").read_text(encoding="utf-8")
+    from app.mcp_tools import BY_NAME
     for t in manifest["tools"]:
-        assert f'name: "{t["name"]}"' in src, t["name"]
+        assert t["name"] in BY_NAME or t["name"] == "verbindung_pruefen", t["name"]
 
 
 def test_build_mcpb_uses_app_version():
@@ -56,11 +57,11 @@ def test_end_to_end(tmp_path):
         c.__enter__()
         c.post("/api/v1/auth/login", json={"username": "admin", "password": PW})
         c.patch("/api/v1/settings", json={"modules": {"helpdesk": True}})
-        c.patch("/api/v1/helpdesk/settings", json={"api": True})
+        c.patch("/api/v1/settings", json={"claude_access": True})
         p = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Support"}).json()["id"]
         t = c.post("/api/v1/tickets", json={"project_id": p, "title": "Drucker", "body": "Papierstau",
                                             "requester_name": "Sabine", "requester_email": "s@example.de"}).json()
-        key = c.post("/api/v1/me/api-keys", json={"name": "Claude"}).json()["key"]
+        key = c.post("/api/v1/me/api-keys", json={"name": "Claude", "scopes": ["helpdesk", "tasks"]}).json()["key"]
 
         port = _free_port()
         server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error", lifespan="off"))
@@ -80,7 +81,9 @@ def test_end_to_end(tmp_path):
                     call(4, "entwurf_schreiben", {"ticket": t["number"], "text": "Bitte Papier prüfen."}),
                     call(5, "ticket_lesen", {"ticket": t["number"]}),
                     call(6, "entwurf_senden", {"ticket": t["number"], "entwurf": 99}),
-                    call(7, "status_setzen", {"ticket": t["number"], "status": "wait"})]
+                    call(7, "status_setzen", {"ticket": t["number"], "status": "wait"}),
+                    call(8, "verbindung_pruefen", {}),
+                    call(9, "aufgabe_anlegen", {"titel": "Theorg-Update", "faellig": "2030-01-04"})]
             env = {**os.environ, "ZM_URL": f"http://127.0.0.1:{port}", "ZM_API_KEY": key}
             proc = subprocess.run(["node", str(ROOT / "mcp" / "server" / "index.js")], input="\n".join(json.dumps(m) for m in msgs) + "\n",
                                   capture_output=True, text=True, env=env, timeout=30)
@@ -89,12 +92,30 @@ def test_end_to_end(tmp_path):
             server.should_exit = True
             th.join(5)
         assert out[1]["result"]["serverInfo"]["name"] == "zeitmanagement"
-        assert len(out[2]["result"]["tools"]) == 9
+        assert len(out[2]["result"]["tools"]) == 15 and out[2]["result"]["tools"][-1]["name"] == "verbindung_pruefen"
         text = lambda i: out[i]["result"]["content"][0]["text"]  # noqa: E731
         assert t["number"] in text(3) and "Drucker" in text(3)
         assert "angelegt – noch nicht gesendet" in text(4) and not out[4]["result"].get("isError")
         assert "ENTWURF (nicht gesendet)" in text(5) and "Bitte Papier prüfen." in text(5) and "(über Claude)" in text(5)
         assert out[6]["result"]["isError"] and "keine Antworten senden" in text(6)   # Schlüssel ohne Sende-Recht
         assert "Wartet auf Rückmeldung" in text(7)
+        assert "Bereiche: Helpdesk, Aufgaben" in text(8) and f"Zeitmanagement {__version__}" in text(8)
+        assert "Aufgabe #" in text(9) and "Fr 04.01.2030" in text(9)
         d = c.get(f"/api/v1/tickets/{t['id']}").json()
         assert d["status"] == "wait" and [m["kind"] for m in d["messages"]].count("draft") == 1
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node nicht installiert")
+def test_unreachable_app_still_lists_check_tool():
+    msgs = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "verbindung_pruefen", "arguments": {}}},
+            {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "aufgabe_anlegen", "arguments": {"titel": "x"}}}]
+    env = {**os.environ, "ZM_URL": f"http://127.0.0.1:{_free_port()}", "ZM_API_KEY": "zm_" + "x" * 48}
+    proc = subprocess.run(["node", str(ROOT / "mcp" / "server" / "index.js")], input="\n".join(json.dumps(m) for m in msgs) + "\n",
+                          capture_output=True, text=True, env=env, timeout=60)
+    out = {m["id"]: m for m in map(json.loads, proc.stdout.splitlines())}
+    assert "Freigabe" in out[1]["result"]["instructions"]
+    assert [t["name"] for t in out[2]["result"]["tools"]] == ["verbindung_pruefen"]
+    assert "nicht erreichbar" in out[3]["result"]["content"][0]["text"]
+    assert out[4]["result"]["isError"]

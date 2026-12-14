@@ -41,6 +41,7 @@ class SettingsIn(BaseModel):
     reminders_enabled: Optional[bool] = Field(None, description="Tägliche Erinnerungs-Mail an alle mit E-Mail-Adresse")
     reminder_hour: Optional[int] = Field(None, ge=0, le=23, description="ab dieser Stunde wird verschickt")
     modules: Optional[Dict[str, bool]] = Field(None, description="Module an/aus: tasks, times, calendar, roster, helpdesk")
+    claude_access: Optional[bool] = Field(None, description="Claude-Zugang: Benutzer dürfen API-Schlüssel anlegen")
 
 
 ADMIN_ONLY = ("smtp_", "dsm_url", "public_url_env", "trusted_proxies")
@@ -73,6 +74,7 @@ def settings_out(conn) -> dict:
         "reminder_hour": int(get_setting(conn, "reminder_hour") or 7),
         "modules": mods.all_states(conn),
         "module_names": mods.MODULES,
+        "claude_access": get_setting(conn, "hd_api") == "1",
     }
 
 
@@ -133,6 +135,8 @@ def update_settings(data: SettingsIn, admin=Depends(admin_user), conn: sqlite3.C
         set_setting(conn, "reminder_hour", str(data.reminder_hour))
     if data.modules is not None:
         mods.set_states(conn, data.modules)
+    if data.claude_access is not None:
+        set_setting(conn, "hd_api", "1" if data.claude_access else "0")
     if data.smtp_password:  # leer = unverändert
         set_setting(conn, "smtp_password", data.smtp_password)
     if "public_url" in changes:

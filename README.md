@@ -300,22 +300,24 @@ Handy. In der Ticketansicht kopierst du ihn oder erneuerst ihn, falls er in fals
 | ![Textbausteine](docs/screenshots/baustein.png) | ![Helpdesk-Kennzahlen](docs/screenshots/helpdesk-kennzahlen.png) |
 | ![Ticket-Bericht als PDF](docs/screenshots/ticket-pdf.png) | ![Kategorien](docs/screenshots/kategorien.png) |
 
-### Claude-Anbindung (ab 1.3)
+### Claude-Anbindung (ab 1.3, Aufgaben ab 1.4)
 
-Mit der Erweiterung **Zeitmanagement Helpdesk** für Claude Desktop liest Claude deine Tickets und schreibt Antworten
-**als Entwurf**. Ein Entwurf geht nicht an den Melder, sondern steht im Ticket mit den Knöpfen *Senden*, *Senden + Erledigt*,
-*Bearbeiten* und *Verwerfen*. In der Ticketliste zeigt „✎ Entwurf“, wo etwas auf Freigabe wartet.
+Mit der Erweiterung **Zeitmanagement** für Claude Desktop trägt Claude Aufgaben für dich ein („Trag mir ein: Theorg-Update
+bei Physio Henze bis Freitag“), zeigt, was ansteht, hakt ab und bearbeitet Tickets. Antworten an Melder schreibt Claude **als Entwurf**.
+Ein Entwurf geht nicht an den Melder, sondern steht im Ticket mit den Knöpfen *Senden*, *Senden + Erledigt*, *Bearbeiten* und
+*Verwerfen*. In der Ticketliste zeigt „✎ Entwurf“, wo etwas auf Freigabe wartet.
 
-1. Chef: *Verwaltung → Helpdesk → Einstellungen → Claude-Zugang* einschalten.
-2. Jeder für sich: *Mein Zugang → Claude-Zugang → Schlüssel erzeugen*. Der Schlüssel hat die eigenen Rechte, gilt aber nur
-   für den Helpdesk. Antworten senden darf er nur, wenn das beim Anlegen angehakt wird.
+1. Chef: *Verwaltung → Module → Claude-Zugang* einschalten.
+2. Jeder für sich: *Mein Zugang → Claude-Zugang → Schlüssel erzeugen* und die Bereiche (Helpdesk, Aufgaben) anhaken. Der
+   Schlüssel hat die eigenen Rechte, aber nur für diese Bereiche. Antworten senden darf er nur, wenn das angehakt ist.
 3. `zeitmanagement-<version>.mcpb` aus dem Release in Claude Desktop installieren und Adresse und Schlüssel eintragen.
 
-Einzelheiten zu Werkzeugen und Sicherheit: [mcp/README.md](mcp/README.md).
+Die Werkzeuge liefert die App selbst, neue kommen also mit dem Paket-Update. Einzelheiten: [mcp/README.md](mcp/README.md).
 
 | | |
 |---|---|
 | ![Entwurf von Claude im Ticket](docs/screenshots/claude-entwurf.png) | ![Claude-Zugang unter Mein Zugang](docs/screenshots/claude-zugang.png) |
+| ![Claude-Zugang in der Verwaltung](docs/screenshots/claude-verwaltung.png) | |
 
 ## Module
 
@@ -341,6 +343,7 @@ aus** und muss einmal eingeschaltet werden.
 | **0.9** ✅ | **Melder-Portal:** Anmelde-Link per Mail, Meine Tickets, Antworten mit Anhängen, „Problem gelöst“, neues Problem melden, Statuslink in jeder Mail |
 | **1.0** ✅ | **Helpdesk-Komfort:** Kategorien, Textbausteine (gemeinsam + persönlich), Zeit pro Ticket in der Auswertung, Helpdesk-Kennzahlen, Ticket-Bericht als PDF |
 | **1.3** ✅ | **Claude-Anbindung:** API-Schlüssel nur für den Helpdesk, Antwort-Entwürfe mit Freigabe, Erweiterung für Claude Desktop (`.mcpb`) |
+| **1.4** ✅ | **Aufgaben über Claude:** Schlüssel mit Bereichen (Helpdesk, Aufgaben), Werkzeuge kommen von der App – Updates ohne neue Erweiterung |
 
 ## Installation auf der Synology
 
@@ -467,7 +470,8 @@ for DSM users. The user interface is German.
   portal with passwordless email login, “my tickets”, replies, “resolved/still broken” and a per-ticket status link in
   every email. 1.0 adds ticket categories, canned replies with placeholders, helpdesk metrics (response/resolution
   time) and a ticket report as PDF. 1.3 adds a Claude Desktop extension (MCPB): per-user API keys limited to the helpdesk,
-  reply drafts that are only sent after a human approves them, see [mcp/README.md](mcp/README.md). Every module (tasks, time tracking, calendar, shift planning, helpdesk) can be switched off.
+  reply drafts that are only sent after a human approves them, see [mcp/README.md](mcp/README.md). 1.4 lets Claude add,
+  list and complete tasks; keys get scopes (helpdesk, tasks) and the tools are served by the app itself. Every module (tasks, time tracking, calendar, shift planning, helpdesk) can be switched off.
 
 Install: download the `.spk` from [Releases](https://github.com/rinkelzz/zeitmanagement/releases) →
 Package Center → Manual Install. Security notes: [SECURITY.md](SECURITY.md). License: MIT.

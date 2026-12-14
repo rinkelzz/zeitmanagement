@@ -1,23 +1,37 @@
 {
   "manifest_version": "0.3",
   "name": "zeitmanagement",
-  "display_name": "Zeitmanagement Helpdesk",
+  "display_name": "Zeitmanagement",
   "version": "1.3.0",
-  "description": "Tickets aus dem Zeitmanagement (Synology) lesen, Antworten als Entwurf anlegen und nach Freigabe senden.",
-  "long_description": "Verbindet Claude mit dem Helpdesk deines Zeitmanagements auf der Synology NAS. Claude kann Tickets auflisten und lesen, Antworten als Entwurf anlegen, interne Notizen schreiben und Status setzen. Antworten gehen erst nach deiner Freigabe an den Melder. Benötigt Zeitmanagement ab 1.3.0 und einen API-Schlüssel (Mein Zugang → Claude-Zugang).",
-  "author": { "name": "Rinkel Digital", "url": "https://github.com/rinkelzz" },
-  "repository": { "type": "git", "url": "https://github.com/rinkelzz/zeitmanagement" },
+  "description": "Aufgaben eintragen und Helpdesk-Tickets bearbeiten im Zeitmanagement (Synology) – Antworten erst nach Freigabe.",
+  "long_description": "Verbindet Claude mit deinem Zeitmanagement auf der Synology NAS. Claude kann Aufgaben eintragen, auflisten, ändern und abhaken sowie Helpdesk-Tickets lesen, Antworten als Entwurf anlegen, Notizen schreiben und Status setzen. Antworten gehen erst nach deiner Freigabe an den Melder. Die Werkzeuge liefert die App selbst – neue kommen mit dem Paket-Update, ohne die Erweiterung neu zu installieren. Benötigt Zeitmanagement ab 1.4.0 und einen API-Schlüssel (Mein Zugang → Claude-Zugang).",
+  "author": {
+    "name": "Rinkel Digital",
+    "url": "https://github.com/rinkelzz"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rinkelzz/zeitmanagement"
+  },
   "homepage": "https://github.com/rinkelzz/zeitmanagement/tree/main/mcp",
   "support": "https://github.com/rinkelzz/zeitmanagement/issues",
   "license": "MIT",
   "icon": "icon.png",
-  "keywords": ["helpdesk", "tickets", "synology", "zeitmanagement"],
+  "keywords": [
+    "aufgaben",
+    "helpdesk",
+    "tickets",
+    "synology",
+    "zeitmanagement"
+  ],
   "server": {
     "type": "node",
     "entry_point": "server/index.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/server/index.js"],
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
       "env": {
         "ZM_URL": "${user_config.url}",
         "ZM_API_KEY": "${user_config.api_key}"
@@ -40,18 +54,64 @@
     }
   },
   "tools": [
-    { "name": "tickets_auflisten", "description": "Tickets auflisten (neu, meine, offen, wartet, erledigt, alle)" },
-    { "name": "ticket_lesen", "description": "Ticket mit Verlauf lesen" },
-    { "name": "entwurf_schreiben", "description": "Antwort als Entwurf anlegen (wird nicht gesendet)" },
-    { "name": "entwurf_aendern", "description": "Entwurf ändern" },
-    { "name": "entwurf_senden", "description": "Entwurf nach Freigabe an den Melder senden" },
-    { "name": "entwurf_verwerfen", "description": "Entwurf löschen" },
-    { "name": "notiz_schreiben", "description": "Interne Notiz schreiben" },
-    { "name": "status_setzen", "description": "Status oder Priorität ändern" },
-    { "name": "textbausteine", "description": "Textbausteine anzeigen" }
+    {
+      "name": "verbindung_pruefen",
+      "description": "Verbindung, Version und Bereiche prüfen"
+    },
+    {
+      "name": "aufgaben_auflisten",
+      "description": "Aufgaben auflisten (meine, heute, überfällig, Liste)"
+    },
+    {
+      "name": "aufgabe_anlegen",
+      "description": "Aufgabe eintragen"
+    },
+    {
+      "name": "aufgabe_aendern",
+      "description": "Aufgabe ändern"
+    },
+    {
+      "name": "aufgabe_erledigen",
+      "description": "Aufgabe abhaken"
+    },
+    {
+      "name": "listen_auflisten",
+      "description": "Listen und Projekte zeigen"
+    },
+    {
+      "name": "tickets_auflisten",
+      "description": "Tickets auflisten"
+    },
+    {
+      "name": "ticket_lesen",
+      "description": "Ticket mit Verlauf lesen"
+    },
+    {
+      "name": "entwurf_schreiben",
+      "description": "Antwort als Entwurf anlegen"
+    },
+    {
+      "name": "entwurf_senden",
+      "description": "Entwurf nach Freigabe senden"
+    },
+    {
+      "name": "notiz_schreiben",
+      "description": "Interne Notiz schreiben"
+    },
+    {
+      "name": "status_setzen",
+      "description": "Ticket-Status setzen"
+    }
   ],
   "compatibility": {
-    "platforms": ["win32", "darwin", "linux"],
-    "runtimes": { "node": ">=18.0.0" }
-  }
+    "platforms": [
+      "win32",
+      "darwin",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  },
+  "tools_generated": true
 }

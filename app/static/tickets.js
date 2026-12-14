@@ -585,63 +585,6 @@ function snippetManager(boxId, shared) {
 async function loadMySnippets() {
   $("snipMineCard").classList.toggle("hidden", !modOn("helpdesk"));
   if (modOn("helpdesk")) await snippetManager("snipMine", false);
-  await loadMyApiKeys();
-}
-
-// ---------- Claude-Zugang (API-Schlüssel) ----------
-function apiKeyRows(keys, boss) {
-  if (!keys.length) return '<p class="muted small">Noch kein Schlüssel.</p>';
-  return `<table><thead><tr><th>Name</th>${boss ? "<th>Benutzer</th>" : ""}<th>Schlüssel</th><th>Darf senden</th>
-    <th>Angelegt</th><th>Zuletzt benutzt</th><th></th></tr></thead><tbody>${keys.map(k => `<tr>
-    <td>${esc(k.name)}</td>${boss ? `<td>${esc(k.user || "")}</td>` : ""}<td><code>${esc(k.prefix)}</code></td>
-    <td>${k.can_send ? "ja" : "nein – nur Entwürfe"}</td><td>${fmtDT(k.created_at)}</td><td>${k.last_used_at ? fmtDT(k.last_used_at) : "–"}</td>
-    <td><button class="mini danger" data-krev="${k.id}">Widerrufen</button></td></tr>`).join("")}</tbody></table>`;
-}
-async function loadMyApiKeys() {
-  const card = $("apiKeyCard");
-  card.classList.toggle("hidden", !modOn("helpdesk"));
-  if (!modOn("helpdesk")) return;
-  let d;
-  try { d = await api("me/api-keys"); } catch (e) { $("apiKeyErr").textContent = e.message; return; }
-  if (!d.enabled) {
-    $("apiKeyBox").innerHTML = `<p class="muted small">${isAdmin() || !isTeam() ? "Noch abgeschaltet – einschalten unter Verwaltung → Helpdesk → Einstellungen → Claude-Zugang."
-      : "Noch abgeschaltet – bitte den Chef fragen."}</p>${d.keys.length ? apiKeyRows(d.keys, false) : ""}`;
-  } else {
-    $("apiKeyBox").innerHTML = apiKeyRows(d.keys, false) + `<div class="row" style="margin-top:10px">
-      <label>Name <input id="akName" maxlength="60" placeholder="z. B. Claude auf meinem PC" value="Claude"></label>
-      <label class="inline"><input type="checkbox" id="akSend"> darf Antworten senden (sonst nur Entwürfe)</label>
-      <label>&nbsp;<button id="akNew">Schlüssel erzeugen</button></label></div><div id="akShow"></div>`;
-    $("akNew").onclick = async () => {
-      $("apiKeyErr").textContent = "";
-      try {
-        const k = await api("me/api-keys", { method: "POST", body: { name: $("akName").value.trim() || "Claude", can_send: $("akSend").checked } });
-        await loadMyApiKeys();
-        $("akShow").innerHTML = `<div class="okbox" style="margin-top:10px"><b>Dein neuer Schlüssel – nur jetzt sichtbar:</b>
-          <div class="row" style="margin-top:6px"><input id="akKey" readonly value="${esc(k.key)}" style="flex:1;font-family:monospace">
-          <button id="akCopy">Kopieren</button></div>
-          <p class="muted small">In Claude Desktop bei der Erweiterung „Zeitmanagement“ eintragen, zusammen mit der Adresse dieser App
-          (${esc(location.origin)}).</p></div>`;
-        $("akCopy").onclick = () => { $("akKey").select(); navigator.clipboard?.writeText(k.key); $("akCopy").textContent = "Kopiert ✓"; };
-      } catch (e) { $("apiKeyErr").textContent = e.message; }
-    };
-  }
-  $$("#apiKeyBox [data-krev]").forEach(b => b.onclick = async () => {
-    if (!confirm("Schlüssel widerrufen? Claude kann damit sofort nicht mehr zugreifen.")) return;
-    try { await api("me/api-keys/" + b.dataset.krev, { method: "DELETE" }); await loadMyApiKeys(); }
-    catch (e) { $("apiKeyErr").textContent = e.message; }
-  });
-}
-async function loadAllApiKeys() {
-  const box = $("hdApiKeys");
-  try {
-    const d = await api("api-keys");
-    box.innerHTML = d.keys.length ? `<p class="small" style="margin-bottom:4px"><b>Aktive Schlüssel</b></p>` + apiKeyRows(d.keys, true) : "";
-    $$("#hdApiKeys [data-krev]").forEach(b => b.onclick = async () => {
-      if (!confirm("Schlüssel widerrufen? Claude kann damit sofort nicht mehr zugreifen.")) return;
-      try { await api("api-keys/" + b.dataset.krev, { method: "DELETE" }); await loadAllApiKeys(); }
-      catch (e) { $("hdErr").textContent = e.message; }
-    });
-  } catch (e) { box.innerHTML = ""; }
 }
 
 // ---------- Kategorien (Verwaltung) ----------
@@ -754,8 +697,6 @@ function fillHdSettings() {
   $("hdHint").value = s.form_hint || ""; $("hdPrivacy").value = s.privacy_url || "";
   $("hdRetention").value = String(s.retention_months);
   $("hdPublicUrl").value = s.public_url || ""; $("hdEmbed").checked = s.form_embed;
-  $("hdApi").checked = s.api;
-  loadAllApiKeys();
 }
 $("hdSave").onclick = async () => {
   $("hdErr").textContent = "";
@@ -764,7 +705,7 @@ $("hdSave").onclick = async () => {
       mail_confirm: $("hdConfirm").checked, mail_reply: $("hdReply").checked, mail_done: $("hdDone").checked,
       notify_new: $("hdNotify").checked, attachments: $("hdFiles").checked, portal: $("hdPortal").checked, form_hint: $("hdHint").value.trim(),
       privacy_url: $("hdPrivacy").value.trim(), retention_months: Number($("hdRetention").value),
-      public_url: $("hdPublicUrl").value.trim(), form_embed: $("hdEmbed").checked, api: $("hdApi").checked } });
+      public_url: $("hdPublicUrl").value.trim(), form_embed: $("hdEmbed").checked } });
     fillHdSettings(); okMsg($("hdErr"), "Gespeichert.");
   } catch (e) { $("hdErr").textContent = e.message; }
 };

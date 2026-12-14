@@ -156,7 +156,7 @@ async function showTab(name) {
     if (name === "tickets" && window.loadTickets) await loadTickets();
     if (name === "reports" && window.loadReports) await loadReports();
     if (name === "admin") { showAdminSec(store.get("asec") || "einstellungen"); await loadAdmin(); }
-    if (name === "me") { loadMe(); if (window.loadFeed) loadFeed(); if (window.loadMySnippets) loadMySnippets(); }
+    if (name === "me") { loadMe(); if (window.loadFeed) loadFeed(); if (window.loadMySnippets) loadMySnippets(); if (window.loadMyApiKeys) loadMyApiKeys(); }
   } catch (e) { console.error(e); }
 }
 
@@ -208,6 +208,7 @@ function showModules() {
       okMsg($("modErr"), `${state.settings.module_names[cb.dataset.mod]} ${cb.checked ? "eingeschaltet" : "abgeschaltet"}.`);
     } catch (e) { cb.checked = !cb.checked; $("modErr").textContent = e.message; }
   });
+  if (window.loadClaudeAdmin) loadClaudeAdmin();
 }
 
 // Benutzer
