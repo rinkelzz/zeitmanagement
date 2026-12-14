@@ -26,7 +26,7 @@ def client(user="admin", pw=PW):
 def single(tmp_path):
     with fresh_db(tmp_path, mode="single"):
         c = client()
-        cust = c.post("/api/v1/customers", json={"name": "Physio Henze"}).json()["id"]
+        cust = c.post("/api/v1/customers", json={"name": "Praxis Muster"}).json()["id"]
         p = c.post("/api/v1/projects", json={"kind": "project", "name": "Website", "customer_id": cust}).json()["id"]
         lst = c.post("/api/v1/projects", json={"kind": "list", "name": "Einkauf"}).json()["id"]
         yield {"c": c, "p": p, "list": lst, "cust": cust}

@@ -26,7 +26,7 @@ def env(tmp_path, monkeypatch):
         c.__enter__()
         c.post("/api/v1/auth/login", json={"username": "admin", "password": PW})
         c.patch("/api/v1/settings", json={"modules": {"helpdesk": True}})
-        cust = c.post("/api/v1/customers", json={"name": "Physio Henze"}).json()["id"]
+        cust = c.post("/api/v1/customers", json={"name": "Praxis Muster"}).json()["id"]
         p = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Support Praxis", "customer_id": cust}).json()["id"]
         token = next(f["token"] for f in c.put(f"/api/v1/helpdesk/forms/{p}", json={}).json()["forms"] if f["project_id"] == p)
         yield {"c": c, "p": p, "token": token}
@@ -46,13 +46,13 @@ def test_categories_seeded_crud_and_filter(env):
     # Formular zeigt Kategorien, Melder wählt optional
     info = TestClient(app).get(f"/api/v1/public/form/{env['token']}").json()
     assert "Theorg" in [x["name"] for x in info["categories"]]
-    r = TestClient(app).post(f"/api/v1/public/form/{env['token']}", json={"name": "S", "email": "s@physio-henze.de",
+    r = TestClient(app).post(f"/api/v1/public/form/{env['token']}", json={"name": "S", "email": "s@praxis-muster.de",
                                                                         "title": "Theorg hängt", "body": "x", "category_id": new["id"]})
     assert r.status_code == 201
     t = c.get("/api/v1/tickets").json()[0]
     assert t["category"] == "Theorg" and t["category_color"] == "#0f766e"
     # ungültige Kategorie im Formular → einfach ohne
-    TestClient(app).post(f"/api/v1/public/form/{env['token']}", json={"name": "S", "email": "s@physio-henze.de",
+    TestClient(app).post(f"/api/v1/public/form/{env['token']}", json={"name": "S", "email": "s@praxis-muster.de",
                                                                     "title": "Ohne", "body": "x", "category_id": 9999})
     assert c.get("/api/v1/tickets", params={"category_id": 0}).json()[0]["title"] == "Ohne"
     assert [x["title"] for x in c.get("/api/v1/tickets", params={"category_id": new["id"]}).json()] == ["Theorg hängt"]
@@ -94,7 +94,7 @@ def test_first_response_and_stats(env):
     k = cats(c)
     anon = TestClient(app)
     for title, cat in (("A", k["Drucker"]), ("B", k["Drucker"]), ("C", None)):
-        anon.post(f"/api/v1/public/form/{env['token']}", json={"name": "S", "email": "s@physio-henze.de", "title": title, "body": "x",
+        anon.post(f"/api/v1/public/form/{env['token']}", json={"name": "S", "email": "s@praxis-muster.de", "title": title, "body": "x",
                                                                "category_id": cat})
     c.post("/api/v1/tickets", json={"project_id": env["p"], "title": "Intern", "body": "notiz"})
     ids = {t["title"]: t["id"] for t in c.get("/api/v1/tickets", params={"view": "all"}).json()}
@@ -121,7 +121,7 @@ def test_first_response_and_stats(env):
     assert bycat["Drucker"]["created"] == 2 and bycat["Drucker"]["done"] == 1 and bycat["Drucker"]["minutes"] == 90
     assert bycat["ohne Kategorie"]["created"] == 2
     assert {r["label"] for r in s["by_source"]} == {"Formular", "Von Hand"}
-    assert s["by_project"][0]["label"] == "Physio Henze · IT-Support Praxis"
+    assert s["by_project"][0]["label"] == "Praxis Muster · IT-Support Praxis"
     assert sum(m["created"] for m in s["by_month"]) == 4
     csv_ = c.get("/api/v1/helpdesk/stats.csv", params={"from": today, "to": today})
     assert csv_.status_code == 200 and "Kategorie;Neu;Erledigt" in csv_.content.decode("utf-8-sig")
@@ -159,7 +159,7 @@ def test_report_group_ticket_and_category_filter(env):
 def test_ticket_pdf(env):
     c = env["c"]
     t = c.post("/api/v1/tickets", json={"project_id": env["p"], "title": "Drucker am Empfang druckt leere Seiten " * 3,
-                                        "requester_name": "Marco", "requester_email": "m@physio-henze.de",
+                                        "requester_name": "Marco", "requester_email": "m@praxis-muster.de",
                                         "body": "Seit heute Mittag nur leere Seiten.\n" * 40}).json()
     c.post(f"/api/v1/tickets/{t['id']}/messages", json={"kind": "note", "body": "GEHEIMNOTIZ"})
     c.post(f"/api/v1/tickets/{t['id']}/messages", json={"kind": "reply", "body": "Treiber getauscht. " + "x" * 300})

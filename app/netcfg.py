@@ -33,7 +33,7 @@ class NetError(ValueError):
 
 
 def parse_proxies(text: str) -> List[str]:
-    """„192.168.90.26, 10.0.0.2“ → Liste geprüfter Adressen. Fehler als NetError mit verständlichem Text."""
+    """„192.168.1.20, 10.0.0.2“ → Liste geprüfter Adressen. Fehler als NetError mit verständlichem Text."""
     out: List[str] = []
     for part in (text or "").replace(";", ",").replace(" ", ",").split(","):
         part = part.strip()

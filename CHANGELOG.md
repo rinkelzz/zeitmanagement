@@ -14,12 +14,12 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
 ### Neu
 - **Bereiche pro Formular:** Unter *Verwaltung → Helpdesk → Formulare* hat jedes Formular einen Knopf „Bereiche“. Dort
   hakst du an, welche Kategorien das Formular anbietet, und legst pro Kategorie fest, **in welches Projekt** die Meldung
-  geht. Beispiel: Ein Formular für Physio Henze mit „IT“ → *Henze IT*, „Theorg“ → *Henze Theorg* und „Webseite“ →
-  *Henze Webseite*. Der Kunde hat nur einen Link, die Tickets landen trotzdem getrennt.
+  geht. Beispiel: Ein Formular für Praxis Muster mit „IT“ → *Muster IT*, „Theorg“ → *Muster Theorg* und „Webseite“ →
+  *Muster Webseite*. Der Kunde hat nur einen Link, die Tickets landen trotzdem getrennt.
 - Hat ein Formular eigene Bereiche, ist die Auswahl **Pflicht** („Bitte wählen …“). Ohne eigene Bereiche bleibt alles wie
   bisher: alle Kategorien, freiwillig, alles ins Projekt des Formulars.
 - **Melder-Portal:** Neue Meldungen nutzen dieselben Bereiche und dieselbe Weiterleitung. Projekte, in die ein Formular
-  weiterleitet, erscheinen dort als ein Eintrag (z. B. „Henze“ statt drei Projekten).
+  weiterleitet, erscheinen dort als ein Eintrag (z. B. „Muster“ statt drei Projekten).
 - Kein Ziel-Projekt gewählt oder Ziel-Projekt archiviert: Die Meldung landet im Projekt des Formulars. Eine archivierte
   Kategorie verschwindet aus dem Formular. Bearbeiter ist weiterhin der des Formulars.
 
@@ -234,7 +234,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
   (Standard 2) und macht aus neuen Mails Tickets – mit Eingangsbestätigung und Hinweis an den Bearbeiter wie beim
   Formular. Einstellungen, „Verbindung testen“, „Jetzt abrufen“ und Stand des letzten Abrufs unter Verwaltung → Helpdesk.
 - **Zuordnung zum Projekt:** zuerst ein Melder, der schon einmal gemeldet hat, dann die neuen **Absender-Domains pro
-  Projekt** (z. B. `physio-henze.de`; bei Freemail wie gmx.de die einzelne Adresse).
+  Projekt** (z. B. `praxis-muster.de`; bei Freemail wie gmx.de die einzelne Adresse).
 - **Posteingang „Unzugeordnet“** (nur Chef) in der Ticket-Seitenleiste: Mails ohne passendes Projekt mit Text, Anhängen
   und Grund. Projekt wählen → „Ticket anlegen“, auf Wunsch wird die Domain dabei fürs nächste Mal gemerkt; oder „Verwerfen“.
 - **Antworten per Mail landen im Ticket:** über `[#T-2026-0042]` im Betreff oder die Antwort auf unsere letzte Mail

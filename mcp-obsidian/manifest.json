@@ -42,19 +42,19 @@
     "vault": {
       "type": "directory",
       "title": "Obsidian-Vault",
-      "description": "Ordner deines Vaults, z. B. C:\\Users\\tim\\Documents\\Gehirn\\Obsidian",
+      "description": "Ordner deines Vaults, z. B. C:\\Users\\name\\Documents\\Obsidian",
       "required": true
     },
     "folders": {
       "type": "string",
       "title": "Freigegebene Ordner",
-      "description": "Relativ zum Vault, mehrere mit ; trennen. Auch einzelne Notizen möglich, z. B. 01 Projekte/Theorg Physio Henze; 01 Projekte/Theorg Physio Henze.md",
+      "description": "Relativ zum Vault, mehrere mit ; trennen. Auch einzelne Notizen möglich, z. B. 01 Projekte/Theorg Praxis Muster; 01 Projekte/Theorg Praxis Muster.md",
       "required": true
     },
     "write_folder": {
       "type": "string",
       "title": "Ordner für neue Notizen (optional)",
-      "description": "Relativ zum Vault, muss in einem freigegebenen Ordner liegen, z. B. 01 Projekte/Theorg Physio Henze/Lösungen. Leer = Claude kann nichts schreiben.",
+      "description": "Relativ zum Vault, muss in einem freigegebenen Ordner liegen, z. B. 01 Projekte/Theorg Praxis Muster/Lösungen. Leer = Claude kann nichts schreiben.",
       "required": false,
       "default": ""
     }

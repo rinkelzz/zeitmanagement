@@ -43,7 +43,7 @@ def env(tmp_path, mails):
         p = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Support Praxis"}).json()["id"]
         token = next(f["token"] for f in c.put(f"/api/v1/helpdesk/forms/{p}", json={}).json()["forms"] if f["project_id"] == p)
         TestClient(app).post(f"/api/v1/public/form/{token}", json={
-            "name": "Sabine Kluge", "email": "s.kluge@example.de", "title": "Drucker druckt nicht", "body": "Papierstau?"})
+            "name": "Sabine Beispiel", "email": "s.beispiel@example.de", "title": "Drucker druckt nicht", "body": "Papierstau?"})
         tid = c.get("/api/v1/tickets").json()[0]["id"]
         mails.clear()
         yield {"c": c, "p": p, "tid": tid, "mails": mails}
@@ -156,7 +156,7 @@ def test_drafts_never_reach_the_requester(env):
     d = c.post(f"/api/v1/tickets/{tid}/messages/{draft['id']}/send", json={"done": False}).json()
     sent = next(m for m in d["messages"] if m["id"] == draft["id"])
     assert sent["kind"] == "reply" and sent["via"] == "" and d["status"] == "open" and d["first_response_at"] and d["drafts"] == 0
-    assert len([m for m in mails if m["to"] == "s.kluge@example.de" and "Papierfach" in m["body"]]) == 1
+    assert len([m for m in mails if m["to"] == "s.beispiel@example.de" and "Papierfach" in m["body"]]) == 1
     assert c.post(f"/api/v1/tickets/{tid}/messages/{draft['id']}/send").status_code == 404   # schon gesendet
     # verwerfen
     d = b.post(f"/api/v1/tickets/{tid}/messages", json={"kind": "draft", "body": "weg damit"}).json()
@@ -189,7 +189,7 @@ def test_status_and_switches(env):
     for body in ({"requester_email": "boese@example.com"}, {"requester_name": "x"}, {"project_id": env["p"]}, {"title": "x"},
                  {"status": "open", "requester_email": "boese@example.com"}):
         assert b.patch(f"/api/v1/tickets/{tid}", json=body).status_code == 403, body
-    assert c.get(f"/api/v1/tickets/{tid}").json()["requester_email"] == "s.kluge@example.de"
+    assert c.get(f"/api/v1/tickets/{tid}").json()["requester_email"] == "s.beispiel@example.de"
     # CSRF-Schutz greift bei Schlüsseln nicht (fremde Seiten können den Header nicht setzen)
     r = b.post(f"/api/v1/tickets/{tid}/messages", json={"kind": "note", "body": "x"},
                headers={"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"})

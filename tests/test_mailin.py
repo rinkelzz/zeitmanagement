@@ -17,7 +17,7 @@ PW = os.environ["ZM_ADMIN_PASSWORD"]
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 100
 
 
-def mail(frm="Marco Henze <m.henze@physio-henze.de>", subject="Drucker druckt nicht", body="Seit heute kommen nur leere Seiten.",
+def mail(frm="Marco Muster <m.muster@praxis-muster.de>", subject="Drucker druckt nicht", body="Seit heute kommen nur leere Seiten.",
          html=None, files=(), mid=None, headers=None, reply_to_id=None) -> bytes:
     m = EmailMessage()
     m["From"] = frm
@@ -60,10 +60,10 @@ def env(tmp_path, sent):
         c.patch("/api/v1/settings", json={"modules": {"helpdesk": True}, "smtp_host": "mail.example.de",
                                           "smtp_from": "support@rinkel.online"})
         c.patch("/api/v1/me", json={"email": "tim@rinkel.online"})
-        cust = c.post("/api/v1/customers", json={"name": "Physio Henze"}).json()["id"]
+        cust = c.post("/api/v1/customers", json={"name": "Praxis Muster"}).json()["id"]
         p = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Support Praxis", "customer_id": cust}).json()["id"]
-        assert c.put(f"/api/v1/helpdesk/senders/{p}", json={"patterns": ["physio-henze.de", " @Praxis-Henze.de "]}).json()["senders"] == \
-            ["physio-henze.de", "praxis-henze.de"]
+        assert c.put(f"/api/v1/helpdesk/senders/{p}", json={"patterns": ["praxis-muster.de", " @Muster-Praxis.de "]}).json()["senders"] == \
+            ["praxis-muster.de", "muster-praxis.de"]
         conn = connect()
         yield {"c": c, "p": p, "conn": conn, "sent": sent}
         conn.close()
@@ -94,7 +94,7 @@ def test_parse_html_subject_quote():
     ({}, "support@rinkel.online", "eigene"),
 ])
 def test_auto_mails_are_ignored(env, headers, frm, reason):
-    r = mailin.process(env["conn"], mail(frm=frm or "Marco <m.henze@physio-henze.de>", headers=headers))
+    r = mailin.process(env["conn"], mail(frm=frm or "Marco <m.muster@praxis-muster.de>", headers=headers))
     assert r["action"] == "ignored" and reason in r["reason"]
     assert env["c"].get("/api/v1/tickets/counts").json()["new"] == 0
 
@@ -107,8 +107,8 @@ def test_new_ticket_by_domain_with_attachments(env):
     r = mailin.process(env["conn"], raw)
     assert r["action"] == "ticket"
     t = env["c"].get(f"/api/v1/tickets/{r['ticket_id']}").json()
-    assert t["source"] == "mail" and t["project_id"] == env["p"] and t["requester_email"] == "m.henze@physio-henze.de"
-    assert t["title"] == "Drucker druckt nicht" and t["requester_name"] == "Marco Henze"
+    assert t["source"] == "mail" and t["project_id"] == env["p"] and t["requester_email"] == "m.muster@praxis-muster.de"
+    assert t["title"] == "Drucker druckt nicht" and t["requester_name"] == "Marco Muster"
     assert [a["name"] for a in t["attachments"]] == ["fehler.png"]
     assert t["attachments"][0]["message_id"] == t["messages"][0]["id"]
     note = [m["body"] for m in t["messages"] if m["kind"] == "system" and "Nicht übernommen" in m["body"]][0]
@@ -120,7 +120,7 @@ def test_new_ticket_by_domain_with_attachments(env):
 
 def test_unknown_sender_goes_to_inbox_and_assign(env):
     c = env["c"]
-    r = mailin.process(env["conn"], mail(frm="Hotel <info@hotel-rosenplatz.de>", subject="WLAN weg",
+    r = mailin.process(env["conn"], mail(frm="Hotel <info@hotel-beispiel.de>", subject="WLAN weg",
                                          files=[("bild.png", PNG, "image/png")]))
     assert r["action"] == "inbox"
     box = c.get("/api/v1/helpdesk/inbox").json()
@@ -130,11 +130,11 @@ def test_unknown_sender_goes_to_inbox_and_assign(env):
     assert f.content == PNG and f.headers["content-disposition"].startswith("attachment")
     hotel = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Support Hotel"}).json()["id"]
     a = c.post(f"/api/v1/helpdesk/inbox/{box[0]['id']}/assign", json={"project_id": hotel, "remember": True}).json()
-    assert a["remembered"] == "hotel-rosenplatz.de" and a["ticket"]["project_id"] == hotel and a["ticket"]["files"] == 1
+    assert a["remembered"] == "hotel-beispiel.de" and a["ticket"]["project_id"] == hotel and a["ticket"]["files"] == 1
     assert c.get("/api/v1/helpdesk/inbox").json() == []
     assert c.post(f"/api/v1/helpdesk/inbox/{box[0]['id']}/assign", json={"project_id": hotel}).status_code == 409
     # beim nächsten Mal automatisch
-    assert mailin.process(env["conn"], mail(frm="info@hotel-rosenplatz.de", subject="Noch was"))["action"] == "ticket"
+    assert mailin.process(env["conn"], mail(frm="info@hotel-beispiel.de", subject="Noch was"))["action"] == "ticket"
 
 
 def test_freemail_and_known_sender(env):
@@ -143,14 +143,14 @@ def test_freemail_and_known_sender(env):
     assert r.status_code == 400 and "Freemail" in r.json()["detail"]
     assert c.put(f"/api/v1/helpdesk/senders/{env['p']}", json={"patterns": ["kaputt"]}).status_code == 400
     other = c.post("/api/v1/projects", json={"kind": "project", "name": "Hotel"}).json()["id"]
-    assert c.put(f"/api/v1/helpdesk/senders/{other}", json={"patterns": ["physio-henze.de"]}).status_code == 409
+    assert c.put(f"/api/v1/helpdesk/senders/{other}", json={"patterns": ["praxis-muster.de"]}).status_code == 409
     # Freemail-Absender im Posteingang → beim Merken wird die Adresse gespeichert, nicht gmx.de
-    iid = mailin.process(env["conn"], mail(frm="Chefin <henze.privat@gmx.de>"))["inbox_id"]
+    iid = mailin.process(env["conn"], mail(frm="Chefin <muster.privat@gmx.de>"))["inbox_id"]
     a = c.post(f"/api/v1/helpdesk/inbox/{iid}/assign", json={"project_id": env["p"], "remember": True}).json()
-    assert a["remembered"] == "henze.privat@gmx.de"
+    assert a["remembered"] == "muster.privat@gmx.de"
     # ein Melder, der schon ein Ticket hat, wird wiedererkannt (auch ohne Domain-Eintrag)
     c.put(f"/api/v1/helpdesk/senders/{env['p']}", json={"patterns": []})
-    assert mailin.process(env["conn"], mail(frm="henze.privat@gmx.de", subject="Zweites Problem"))["action"] == "ticket"
+    assert mailin.process(env["conn"], mail(frm="muster.privat@gmx.de", subject="Zweites Problem"))["action"] == "ticket"
 
 
 def test_discard_and_rights(env):
@@ -185,7 +185,7 @@ def test_reply_by_subject_tag_and_in_reply_to(env):
     assert last and last.startswith("<out")
     env["sent"].clear()
     # Antwort mit Ticketnummer im Betreff, aus derselben Domain → wieder „In Arbeit“
-    r = mailin.process(conn, mail(frm="Sabine <s.kluge@physio-henze.de>", subject=f"AW: [#{t['number']}] Re: Drucker",
+    r = mailin.process(conn, mail(frm="Sabine <s.beispiel@praxis-muster.de>", subject=f"AW: [#{t['number']}] Re: Drucker",
                                   body="Geht immer noch nicht.\n\nAm 05.11.2026 schrieb Support:\n> Bitte Drucker neu starten."))
     assert r == {"action": "reply", "ticket_id": tid}
     d = c.get(f"/api/v1/tickets/{tid}").json()

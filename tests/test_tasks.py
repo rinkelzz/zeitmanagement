@@ -90,12 +90,12 @@ def test_parse_preview(tmp_path):
 
 def test_team_rights(team):
     chef, anna, ben, ids = team["chef"], team["anna"], team["ben"], team["ids"]
-    cust = chef.post("/api/v1/customers", json={"name": "Physio Henze"}).json()
-    assert chef.post("/api/v1/customers", json={"name": "physio henze"}).status_code == 409
+    cust = chef.post("/api/v1/customers", json={"name": "Praxis Muster"}).json()
+    assert chef.post("/api/v1/customers", json={"name": "praxis muster"}).status_code == 409
     assert anna.post("/api/v1/customers", json={"name": "X"}).status_code == 403
     proj = chef.post("/api/v1/projects", json={"kind": "project", "name": "Website", "customer_id": cust["id"],
                                                "member_ids": [ids["anna"]]}).json()
-    assert proj["customer"] == "Physio Henze" and set(proj["member_ids"]) == {1, ids["anna"]}
+    assert proj["customer"] == "Praxis Muster" and set(proj["member_ids"]) == {1, ids["anna"]}
     # Mitarbeiter dürfen keine Projekte anlegen, aber Listen
     assert anna.post("/api/v1/projects", json={"kind": "project", "name": "Eigenes"}).status_code == 403
     alist = anna.post("/api/v1/projects", json={"kind": "list", "name": "Annas Liste"}).json()
@@ -105,7 +105,7 @@ def test_team_rights(team):
     assert {p["name"] for p in anna.get("/api/v1/projects").json()} == {"Website", "Annas Liste"}
     assert ben.get("/api/v1/projects").json() == []
     assert {p["name"] for p in chef.get("/api/v1/projects").json()} == {"Website", "Annas Liste"}
-    assert [c["name"] for c in anna.get("/api/v1/customers").json()] == ["Physio Henze"]
+    assert [c["name"] for c in anna.get("/api/v1/customers").json()] == ["Praxis Muster"]
     assert ben.get("/api/v1/customers").json() == []
 
     t1 = chef.post("/api/v1/tasks", json={"title": "Texte einpflegen", "project_id": proj["id"], "assignee_ids": [ids["anna"]]}).json()

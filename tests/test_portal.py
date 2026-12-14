@@ -40,11 +40,11 @@ def env(tmp_path, sent):
         c.patch("/api/v1/settings", json={"modules": {"helpdesk": True}, "smtp_host": "mail.example.de", "smtp_from": "it@rinkel.online"})
         p = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Support Praxis"}).json()["id"]
         token = next(f["token"] for f in c.put(f"/api/v1/helpdesk/forms/{p}", json={}).json()["forms"] if f["project_id"] == p)
-        c.put(f"/api/v1/helpdesk/senders/{p}", json={"patterns": ["physio-henze.de"]})
+        c.put(f"/api/v1/helpdesk/senders/{p}", json={"patterns": ["praxis-muster.de"]})
         yield {"c": c, "p": p, "token": token, "sent": sent}
 
 
-def report(token, email="s.kluge@physio-henze.de", title="Theorg startet nicht"):
+def report(token, email="s.beispiel@praxis-muster.de", title="Theorg startet nicht"):
     r = TestClient(app).post(f"/api/v1/public/form/{token}", json={"name": "Sabine", "email": email, "title": title, "body": "Fehler"})
     assert r.status_code == 201
     return r.json()["number"]
@@ -55,7 +55,7 @@ def login_link(sent):
     return m.group(1)
 
 
-def portal_client(env, email="s.kluge@physio-henze.de"):
+def portal_client(env, email="s.beispiel@praxis-muster.de"):
     p = TestClient(app)
     env["sent"].clear()
     assert p.post("/api/v1/portal/login", json={"email": email}).status_code == 200
@@ -67,7 +67,7 @@ def portal_client(env, email="s.kluge@physio-henze.de"):
 def test_portal_off_by_default(env):
     p = TestClient(app)
     assert p.get("/portal").status_code == 404
-    assert p.post("/api/v1/portal/login", json={"email": "x@physio-henze.de"}).status_code == 404
+    assert p.post("/api/v1/portal/login", json={"email": "x@praxis-muster.de"}).status_code == 404
     report(env["token"])
     assert "portal/t/" not in env["sent"][0]["body"]   # ohne Portal kein Link in der Mail
     s = env["c"].patch("/api/v1/helpdesk/settings", json={"portal": True}).json()
@@ -78,7 +78,7 @@ def test_portal_off_by_default(env):
 def test_login_flow_and_own_tickets(env):
     env["c"].patch("/api/v1/helpdesk/settings", json={"portal": True})
     report(env["token"])
-    report(env["token"], email="m.henze@physio-henze.de", title="Fremdes Ticket")
+    report(env["token"], email="m.muster@praxis-muster.de", title="Fremdes Ticket")
     anon = TestClient(app)
     # unbekannte Adresse: gleiche Antwort, aber keine Mail
     env["sent"].clear()
@@ -86,7 +86,7 @@ def test_login_flow_and_own_tickets(env):
     assert r.status_code == 200 and "Wenn diese Adresse" in r.json()["message"] and env["sent"] == []
     p = portal_client(env)
     me = p.get("/api/v1/portal/me").json()
-    assert me["email"] == "s.kluge@physio-henze.de" and [x["name"] for x in me["projects"]] == ["IT-Support Praxis"]
+    assert me["email"] == "s.beispiel@praxis-muster.de" and [x["name"] for x in me["projects"]] == ["IT-Support Praxis"]
     mine = p.get("/api/v1/portal/tickets").json()
     assert [t["title"] for t in mine] == ["Theorg startet nicht"]
     other = env["c"].get("/api/v1/tickets", params={"q": "Fremdes"}).json()[0]["id"]
@@ -104,13 +104,13 @@ def test_login_expired_and_rate_limit(env):
     env["c"].patch("/api/v1/helpdesk/settings", json={"portal": True})
     report(env["token"])
     anon = TestClient(app)
-    anon.post("/api/v1/portal/login", json={"email": "s.kluge@physio-henze.de"})
+    anon.post("/api/v1/portal/login", json={"email": "s.beispiel@praxis-muster.de"})
     tok = login_link(env["sent"])
     conn = connect()
     conn.execute("UPDATE portal_logins SET expires_at = ?", (to_utc_str(now_utc() - timedelta(minutes=1)),))
     conn.close()
     assert anon.post("/api/v1/portal/verify", json={"token": tok}).status_code == 400
-    codes = [anon.post("/api/v1/portal/login", json={"email": "s.kluge@physio-henze.de"}).status_code for _ in range(3)]
+    codes = [anon.post("/api/v1/portal/login", json={"email": "s.beispiel@praxis-muster.de"}).status_code for _ in range(3)]
     assert codes[-1] == 429   # 3 pro Adresse in 15 Minuten (eine war schon)
 
 
@@ -188,17 +188,17 @@ def test_new_ticket_in_portal(env):
     c = env["c"]
     c.patch("/api/v1/helpdesk/settings", json={"portal": True})
     # Adresse nur über die Absender-Domain bekannt (noch kein Ticket)
-    p = portal_client(env, "neu@physio-henze.de")
+    p = portal_client(env, "neu@praxis-muster.de")
     r = p.post("/api/v1/portal/tickets", json={"title": "Kartenleser kaputt", "body": "blinkt rot", "urgent": True})
     assert r.status_code == 201 and r.json()["number"].startswith("T-")
     up = p.post(f"/api/v1/portal/tickets/{r.json()['id']}/messages/{r.json()['message_id']}/files", params={"name": "a.png"}, content=PNG)
     assert up.status_code == 201
     t = c.get(f"/api/v1/tickets/{r.json()['id']}").json()
-    assert t["source"] == "portal" and t["priority"] == 1 and t["project_id"] == env["p"] and t["requester_email"] == "neu@physio-henze.de"
+    assert t["source"] == "portal" and t["priority"] == 1 and t["project_id"] == env["p"] and t["requester_email"] == "neu@praxis-muster.de"
     assert t["attachments"][0]["name"] == "a.png"
     # zweites Projekt mit derselben Domain? geht nicht (Domain gehört genau einem Projekt) – aber per Ticket bekannt:
     other = c.post("/api/v1/projects", json={"kind": "project", "name": "Hotel"}).json()["id"]
-    c.post("/api/v1/tickets", json={"project_id": other, "title": "x", "requester_email": "neu@physio-henze.de"})
+    c.post("/api/v1/tickets", json={"project_id": other, "title": "x", "requester_email": "neu@praxis-muster.de"})
     assert p.post("/api/v1/portal/tickets", json={"title": "y", "body": "z"}).status_code == 400   # Auswahl nötig
     assert p.post("/api/v1/portal/tickets", json={"title": "y", "body": "z", "project_id": other}).status_code == 201
     secret = c.post("/api/v1/projects", json={"kind": "project", "name": "Geheim"}).json()["id"]

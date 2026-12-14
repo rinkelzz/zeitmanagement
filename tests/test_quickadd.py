@@ -4,7 +4,7 @@ from datetime import date
 from app.quickadd import parse
 
 MI = date(2026, 11, 4)  # ein Mittwoch
-PROJECTS = [{"id": 1, "name": "Praxis Henze"}, {"id": 2, "name": "Büro allgemein"}, {"id": 3, "name": "Praxis Nord"},
+PROJECTS = [{"id": 1, "name": "Praxis Muster"}, {"id": 2, "name": "Büro allgemein"}, {"id": 3, "name": "Praxis Nord"},
             {"id": 4, "name": "Einkauf"}]
 USERS = [{"id": 10, "username": "anna", "display_name": "Anna Beispiel"},
          {"id": 11, "username": "mk", "display_name": "Max Kurz"}]
@@ -40,7 +40,7 @@ def test_common_words_stay():
 
 
 def test_priority_project_people():
-    r = p("Backup prüfen morgen !hoch #praxishenze @anna")
+    r = p("Backup prüfen morgen !hoch #praxismuster @anna")
     assert r == {"title": "Backup prüfen", "due_date": "2026-11-05", "priority": 1, "project_id": 1,
                  "assignee_ids": [10], "unknown": [], "recur": None, "due_time": None}
     assert p("x !2")["priority"] == 2 and p("x !niedrig")["priority"] == 3 and p("x !super")["priority"] is None

@@ -44,7 +44,7 @@ def hd(tmp_path, mails):
         c = login()
         c.patch("/api/v1/settings", json={"modules": {"helpdesk": True}, "smtp_host": "mail.example.de", "smtp_from": "it@example.de"})
         c.patch("/api/v1/me", json={"email": "chef@example.de"})
-        cust = c.post("/api/v1/customers", json={"name": "Physio Henze"}).json()["id"]
+        cust = c.post("/api/v1/customers", json={"name": "Praxis Muster"}).json()["id"]
         p = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Support Praxis", "customer_id": cust}).json()["id"]
         forms = c.put(f"/api/v1/helpdesk/forms/{p}", json={}).json()["forms"]
         token = next(f["token"] for f in forms if f["project_id"] == p)
@@ -52,7 +52,7 @@ def hd(tmp_path, mails):
 
 
 def report(c, token, **kw):
-    body = {"name": "Sabine Kluge", "email": "s.kluge@example.de", "title": "Theorg startet nicht",
+    body = {"name": "Sabine Beispiel", "email": "s.beispiel@example.de", "title": "Theorg startet nicht",
             "body": "Fehlermeldung beim Login", "urgent": True}
     body.update(kw)
     return c.post(f"/api/v1/public/form/{token}", json=body)
@@ -108,14 +108,14 @@ def test_public_report_creates_ticket_and_mails(hd):
     lst = hd["c"].get("/api/v1/tickets", params={"view": "new"}).json()
     assert [t["title"] for t in lst] == ["Theorg startet nicht", "Zweites"] or len(lst) == 2
     t = next(x for x in lst if x["number"] == nr)
-    assert t["priority"] == 1 and t["source"] == "form" and t["unread"] and t["customer"] == "Physio Henze"
+    assert t["priority"] == 1 and t["source"] == "form" and t["unread"] and t["customer"] == "Praxis Muster"
     subjects = [m["subject"] for m in hd["mails"]]
     assert any(s.startswith(f"[#{nr}] Deine Meldung") for s in subjects)          # Bestätigung an Melder
     assert any("Neue Meldung (DRINGEND)" in s for s in subjects)                    # Hinweis an Chef
-    confirm = next(m for m in hd["mails"] if m["to"] == "s.kluge@example.de")
+    confirm = next(m for m in hd["mails"] if m["to"] == "s.beispiel@example.de")
     assert confirm["headers"]["Auto-Submitted"] == "auto-generated"
     detail = hd["c"].get(f"/api/v1/tickets/{t['id']}").json()
-    assert detail["messages"][0]["kind"] == "requester" and detail["messages"][0]["author"] == "Sabine Kluge"
+    assert detail["messages"][0]["kind"] == "requester" and detail["messages"][0]["author"] == "Sabine Beispiel"
     assert any("Eingangsbestätigung" in m["body"] for m in detail["messages"] if m["kind"] == "system")
     assert not hd["c"].get(f"/api/v1/tickets/{t['id']}").json()["unread"]  # angesehen
 
@@ -179,7 +179,7 @@ def test_reply_note_status_and_mails(hd):
     f = c.post(f"/api/v1/tickets/{tid}/files", params={"name": "anleitung.pdf"}, content=PDF).json()
     d = c.post(f"/api/v1/tickets/{tid}/messages", json={"kind": "reply", "body": "Ich schaue gleich drauf.", "file_ids": [f["id"]]}).json()
     assert d["status"] == "open"  # Antwort auf neues Ticket → in Arbeit
-    mail = next(m for m in hd["mails"] if m["to"] == "s.kluge@example.de")
+    mail = next(m for m in hd["mails"] if m["to"] == "s.beispiel@example.de")
     assert "Ich schaue gleich drauf." in mail["body"] and mail["subject"].startswith("[#T-") and mail["files"] == ["anleitung.pdf"]
     c.post(f"/api/v1/tickets/{tid}/messages", json={"kind": "note", "body": "Treiber v3 kaputt"})
     assert len(hd["mails"]) == 1  # interne Notiz geht nicht raus

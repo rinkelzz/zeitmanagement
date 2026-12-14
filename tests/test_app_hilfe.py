@@ -8,7 +8,7 @@ from app.main import app
 
 from .test_helpdesk import hd, login, mails, report  # noqa: F401  (Fixtures)
 
-NPM = ("192.168.90.26", 40000)      # Nginx Proxy Manager auf einem anderen Gerät im Heimnetz
+NPM = ("192.168.1.20", 40000)      # Nginx Proxy Manager auf einem anderen Gerät im Heimnetz
 SUPPORT = "support.example.de"
 
 
@@ -24,8 +24,8 @@ def fresh_netcfg():
 # --- Reverse Proxy im Heimnetz -------------------------------------------------------
 
 def test_parse_proxies():
-    assert netcfg.parse_proxies("192.168.90.26") == ["192.168.90.26"]
-    assert netcfg.parse_proxies(" 192.168.90.26 ; 10.0.0.2, 192.168.90.26 ") == ["192.168.90.26", "10.0.0.2"]
+    assert netcfg.parse_proxies("192.168.1.20") == ["192.168.1.20"]
+    assert netcfg.parse_proxies(" 192.168.1.20 ; 10.0.0.2, 192.168.1.20 ") == ["192.168.1.20", "10.0.0.2"]
     assert netcfg.parse_proxies("") == []
     for bad in ("8.8.8.8", "192.168.0.0/24", "proxy.lan", "127.0.0.1", "0.0.0.0"):
         with pytest.raises(netcfg.NetError):
@@ -40,9 +40,9 @@ def test_trusted_proxy_setting(hd):  # noqa: F811
     # Ohne Eintrag: über NPM sieht die App nur NPM selbst (Heimnetz) – Paketquelle wäre fürs Internet offen
     with TestClient(app, client=NPM) as n:
         assert n.get("/spk", headers={"X-Forwarded-For": "93.184.216.34"}).status_code == 200
-    r = c.post("/api/v1/settings/proxy", json={"proxies": "192.168.90.26"}).json()
-    assert r["trusted_proxies"] == "192.168.90.26"
-    assert c.get("/api/v1/settings").json()["trusted_proxies"] == "192.168.90.26"
+    r = c.post("/api/v1/settings/proxy", json={"proxies": "192.168.1.20"}).json()
+    assert r["trusted_proxies"] == "192.168.1.20"
+    assert c.get("/api/v1/settings").json()["trusted_proxies"] == "192.168.1.20"
     with TestClient(app, client=NPM) as n:
         # jetzt zählt die echte Adresse aus dem Internet …
         assert n.get("/spk", headers={"X-Forwarded-For": "93.184.216.34"}).status_code == 403
@@ -50,7 +50,7 @@ def test_trusted_proxy_setting(hd):  # noqa: F811
         assert n.get("/spk", headers={"X-Forwarded-For": "192.168.1.5, 93.184.216.34"}).status_code == 403
         assert n.get("/spk", headers={"X-Forwarded-For": "192.168.1.5"}).status_code == 200
     # andere Geräte im Heimnetz dürfen den Header nicht setzen
-    with TestClient(app, client=("192.168.90.99", 40000)) as other:
+    with TestClient(app, client=("192.168.1.99", 40000)) as other:
         assert other.get("/spk", headers={"X-Forwarded-For": "93.184.216.34"}).status_code == 200
     # Meldegrenze pro Absender: verschiedene echte Adressen hinter NPM zählen einzeln
     with TestClient(app, client=NPM) as n:
@@ -58,14 +58,14 @@ def test_trusted_proxy_setting(hd):  # noqa: F811
                         json={"name": "A", "email": "a@example.de", "title": "T", "body": "B"}).status_code for i in range(7)]
         assert codes == [201] * 7
     audit = connect().execute("SELECT details FROM audit_log WHERE action = 'proxy_changed'").fetchall()
-    assert audit and audit[-1][0] == "192.168.90.26"
+    assert audit and audit[-1][0] == "192.168.1.20"
 
 
 def test_proxy_setting_admin_only(hd, tmp_path):  # noqa: F811
     c = hd["c"]
     c.post("/api/v1/users", json={"username": "mia", "display_name": "Mia", "password": "mia-passwort-1"})
     m = login("mia", "mia-passwort-1")
-    assert m.post("/api/v1/settings/proxy", json={"proxies": "192.168.90.26"}).status_code == 403
+    assert m.post("/api/v1/settings/proxy", json={"proxies": "192.168.1.20"}).status_code == 403
     assert "trusted_proxies" not in m.get("/api/v1/settings").json()
 
 

@@ -94,7 +94,7 @@ def known_projects(conn, email: str) -> List[Dict]:
 
 def report_targets(conn, email: str) -> List[Dict]:
     """Wofür der Melder im Portal neu melden kann: bekannte Projekte, zusammengefasst nach Formular (ab 1.5).
-    Wer z. B. Tickets in „Henze IT“ und „Henze Webseite“ hat, sieht einmal „Henze“ mit dessen Bereichen."""
+    Wer z. B. Tickets in „Muster IT“ und „Muster Webseite“ hat, sieht einmal „Muster“ mit dessen Bereichen."""
     from . import helpdesk as hd
     out: Dict[int, Dict] = {}
     for p in known_projects(conn, email):

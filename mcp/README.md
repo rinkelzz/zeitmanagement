@@ -12,7 +12,7 @@ Since 1.4 the tools are served by the app itself, so new tools arrive with the p
 
 | Bereich | Werkzeug | Was es tut |
 |---|---|---|
-| Aufgaben | `aufgabe_anlegen` | Aufgabe eintragen, mit Liste/Projekt, Fälligkeit, Priorität, Notiz, Checkliste. Schnelleingabe wie „morgen !hoch #henze“ geht auch |
+| Aufgaben | `aufgabe_anlegen` | Aufgabe eintragen, mit Liste/Projekt, Fälligkeit, Priorität, Notiz, Checkliste. Schnelleingabe wie „morgen !hoch #muster“ geht auch |
 | | `aufgaben_auflisten` | meine, heute, überfällig, künftig, ohne Liste, alle, pro Liste |
 | | `aufgabe_aendern` / `aufgabe_erledigen` | ändern, abhaken (Wiederholungen legen die nächste an). **Löschen gibt es nicht** |
 | | `listen_auflisten` | alle Listen und Projekte mit Kunde |
@@ -40,7 +40,7 @@ Seit 1.4 liefert das Zeitmanagement die Werkzeuge selbst (`/api/v1/mcp/tools`). 
    z. B. `http://192.168.1.10:8770`. Wenn der Direktzugriff im Netzwerk abgeschaltet ist, nimm die Adresse über
    den DSM-Reverse-Proxy (`https://…`).
 
-Danach z. B.: *„Trag mir ein: Physio Henze Theorg-Update bis Freitag.“* · *„Was steht diese Woche an?“* ·
+Danach z. B.: *„Trag mir ein: Praxis Muster Theorg-Update bis Freitag.“* · *„Was steht diese Woche an?“* ·
 *„Welche Tickets sind neu?“* · *„Schreib einen Entwurf für T-2026-0042.“* · *„Entwurf für T-2026-0042 senden.“*
 
 **Von 1.3 auf 1.4:** Die alte Erweiterung „Zeitmanagement Helpdesk“ entfernen und die neue `zeitmanagement-1.4.0.mcpb`

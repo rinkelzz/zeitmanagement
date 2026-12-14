@@ -449,7 +449,7 @@ TOOLS: List[dict] = [
           t_aufgaben_auflisten, read_only=True),
     _tool("tasks", "aufgabe_anlegen", "Trägt eine Aufgabe ein. Entweder titel (+ Felder) oder schnelleingabe mit Kürzeln: Datum "
           "(„morgen“, „freitags“, „15.1.“), „!hoch“, „#liste“, „@person“. Ohne zustaendig gehört sie dem Benutzer selbst.",
-          {"titel": {"type": "string"}, "schnelleingabe": {"type": "string", "description": "z. B. „Backup prüfen morgen !hoch #henze“"},
+          {"titel": {"type": "string"}, "schnelleingabe": {"type": "string", "description": "z. B. „Backup prüfen morgen !hoch #muster“"},
            "liste": LISTE, "faellig": {"type": "string", "description": "Datum JJJJ-MM-TT"},
            "uhrzeit": {"type": "string", "description": "HH:MM – Erinnerung zu dieser Uhrzeit"},
            "prioritaet": {"type": "integer", "enum": [1, 2, 3], "description": "1 = hoch, 2 = mittel, 3 = normal"},

@@ -660,7 +660,7 @@ function renderHdForms() {
         <a class="btn mini" href="${esc(f.url)}" target="_blank" rel="noopener" title="Formular öffnen">↗</a></div>` : '<span class="muted">kein öffentliches Formular</span>'}</td>
       <td>${f.token ? `<button class="mini" data-hcat="${f.project_id}" title="Kategorien und Ziel-Projekte festlegen">${(f.routes || []).length
         ? `${f.routes.length} Bereich${f.routes.length === 1 ? "" : "e"} ✎` : "alle, freiwillig ✎"}</button>` : "—"}</td>
-      <td><input data-hsend="${f.project_id}" value="${esc((f.senders || []).join(", "))}" placeholder="z. B. physio-henze.de" style="width:190px"></td>
+      <td><input data-hsend="${f.project_id}" value="${esc((f.senders || []).join(", "))}" placeholder="z. B. praxis-muster.de" style="width:190px"></td>
       ${isTeam() ? `<td>${f.token ? `<select data-hwho="${f.project_id}"><option value="0">– Chef –</option>${people.map(u => `<option value="${u.id}" ${u.id === f.assignee_id ? "selected" : ""}>${esc(u.display_name)}</option>`).join("")}</select>` : "—"}</td>` : ""}
       <td class="num">${f.open || ""}</td>
       <td class="nowrap">${!f.token ? `<button class="mini primary" data-hon="${f.project_id}">Formular aktivieren</button>` :

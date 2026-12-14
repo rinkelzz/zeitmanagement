@@ -43,12 +43,12 @@ def env(tmp_path, mails):
         c.patch("/api/v1/settings", json={"modules": {"helpdesk": True}, "claude_access": True,
                                           "smtp_host": "mail.example.de", "smtp_from": "it@example.de"})
         c.post("/api/v1/users", json={"username": "anna", "display_name": "Anna Berg", "password": "geheim123"})
-        cust = c.post("/api/v1/customers", json={"name": "Physio Henze"}).json()["id"]
-        henze = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Betreuung", "customer_id": cust}).json()["id"]
+        cust = c.post("/api/v1/customers", json={"name": "Praxis Muster"}).json()["id"]
+        muster = c.post("/api/v1/projects", json={"kind": "project", "name": "IT-Betreuung", "customer_id": cust}).json()["id"]
         buero = c.post("/api/v1/projects", json={"kind": "list", "name": "Büro"}).json()["id"]
-        t = c.post("/api/v1/tickets", json={"project_id": henze, "title": "Theorg startet nicht", "body": "Fehler 17",
+        t = c.post("/api/v1/tickets", json={"project_id": muster, "title": "Theorg startet nicht", "body": "Fehler 17",
                                             "requester_name": "Sabine", "requester_email": "s@example.de"}).json()
-        yield {"c": c, "henze": henze, "buero": buero, "ticket": t, "mails": mails}
+        yield {"c": c, "muster": muster, "buero": buero, "ticket": t, "mails": mails}
 
 
 def bearer(key):
@@ -137,15 +137,15 @@ def test_tasks_via_claude(env):
     c = env["c"]
     b = bearer(key(c, ["tasks"])["key"])
     text, err = call(b, "listen_auflisten")
-    assert not err and "IT-Betreuung (Kunde: Physio Henze)" in text and "Büro" in text
+    assert not err and "IT-Betreuung (Kunde: Praxis Muster)" in text and "Büro" in text
     friday = today_local() + timedelta(days=3)
-    text, err = call(b, "aufgabe_anlegen", titel="Theorg-Update einspielen", liste="Physio Henze", faellig=friday.isoformat(),
+    text, err = call(b, "aufgabe_anlegen", titel="Theorg-Update einspielen", liste="Praxis Muster", faellig=friday.isoformat(),
                      prioritaet=1, notiz="Version 2027.1")
     assert not err and "Liste: IT-Betreuung" in text and f"{friday:%d.%m.%Y}" in text and "Priorität hoch" in text
     tid = int(text.split("#")[1].split()[0])
     with connect() as conn:
         t = conn.execute("SELECT * FROM tasks WHERE id = ?", (tid,)).fetchone()
-        assert t["project_id"] == env["henze"] and t["notes"] == "Version 2027.1" and t["created_by"] == 1
+        assert t["project_id"] == env["muster"] and t["notes"] == "Version 2027.1" and t["created_by"] == 1
         assert conn.execute("SELECT COUNT(*) FROM task_assignees WHERE task_id = ?", (tid,)).fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM audit_log WHERE action = 'api_key_request' AND details LIKE '%aufgabe_anlegen'").fetchone()[0] == 1
     # Schnelleingabe und Zuweisen an genannte Person
@@ -181,7 +181,7 @@ def test_task_rights_of_key_owner(env):
     # Anna ist kein Mitglied von IT-Betreuung → nicht sichtbar, also auch nicht als Ziel
     text, err = call(b, "aufgabe_anlegen", titel="x", liste="IT-Betreuung")
     assert err
-    boss_task = c.post("/api/v1/tasks", json={"title": "Chefsache", "project_id": env["henze"]}).json()["id"]
+    boss_task = c.post("/api/v1/tasks", json={"title": "Chefsache", "project_id": env["muster"]}).json()["id"]
     text, err = call(b, "aufgabe_erledigen", aufgabe=boss_task)
     assert err
 

@@ -651,7 +651,7 @@ FREEMAIL = {"gmail.com", "googlemail.com", "gmx.de", "gmx.net", "web.de", "t-onl
 
 class SendersIn(BaseModel):
     patterns: List[str] = Field(default_factory=list, max_length=50,
-                                description="Domains (physio-henze.de) oder einzelne Adressen (chef@gmx.de)")
+                                description="Domains (praxis-muster.de) oder einzelne Adressen (chef@gmx.de)")
 
 
 def _set_senders(conn, project_id: int, patterns: List[str]) -> List[str]:
@@ -661,7 +661,7 @@ def _set_senders(conn, project_id: int, patterns: List[str]) -> List[str]:
         if not p:
             continue
         if not PATTERN_RE.match(p):
-            raise HTTPException(400, f"„{raw.strip()}“ ist keine Domain (z. B. physio-henze.de) und keine Mail-Adresse")
+            raise HTTPException(400, f"„{raw.strip()}“ ist keine Domain (z. B. praxis-muster.de) und keine Mail-Adresse")
         if p in FREEMAIL:
             raise HTTPException(400, f"„{p}“ ist ein Freemail-Anbieter – bitte die einzelne Adresse eintragen (z. B. name@{p})")
         other = conn.execute("SELECT p.name FROM ticket_senders s JOIN projects p ON p.id = s.project_id "

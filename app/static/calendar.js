@@ -192,7 +192,7 @@ function showEventForm(e) {
   const et = hhmm(e.series_end || e.end);
   $("evForm").innerHTML = `<div class="toolbar"><h2>${e.id ? (ro ? "Termin" : "Termin bearbeiten") : "Neuer Termin"}</h2><button class="mini" id="evClose">✕</button></div>
     <fieldset ${ro ? "disabled" : ""} class="evfields">
-    <label>Titel <input id="evTitle" maxlength="200" value="${esc(e.title)}" placeholder="z. B. Termin bei Physio Henze"></label>
+    <label>Titel <input id="evTitle" maxlength="200" value="${esc(e.title)}" placeholder="z. B. Termin bei Praxis Muster"></label>
     <label class="inline"><input type="checkbox" id="evAllDay" ${e.all_day ? "checked" : ""}> ganztägig</label>
     <div class="row"><label>Beginn <input type="date" id="evSD" value="${sd}"></label><label class="evTime">&nbsp;<input type="time" id="evST" value="${st}" step="300"></label>
       <label>Ende <input type="date" id="evED" value="${ed}"></label><label class="evTime">&nbsp;<input type="time" id="evET" value="${et}" step="300"></label></div>

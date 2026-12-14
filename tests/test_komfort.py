@@ -74,14 +74,14 @@ def test_timed_reminder(c, monkeypatch):
     monkeypatch.setattr(reminders, "send_mail", lambda conn, to, subject, body: sent.append((to, subject, body)))
     c.patch("/api/v1/settings", json={"smtp_host": "mail.example.de", "smtp_from": "zeit@example.de"})
     c.patch("/api/v1/me", json={"email": "ich@example.de"})
-    t = c.post("/api/v1/tasks", json={"text": "Anruf Physio Henze heute um 14:30"}).json()
+    t = c.post("/api/v1/tasks", json={"text": "Anruf Praxis Muster heute um 14:30"}).json()
     assert t["due_time"] == "14:30" and t["due_date"] == D(0)
     at = lambda h, m: datetime(T.year, T.month, T.day, h, m, tzinfo=tz())  # noqa: E731
     with connect() as conn:
         assert reminders.run_timed(conn, at(14, 29)) == []
         assert reminders.run_timed(conn, at(14, 30))[0]["status"] == "sent"
         assert reminders.run_timed(conn, at(14, 31)) == []                # nur einmal
-    assert sent[0][0] == "ich@example.de" and sent[0][1] == "Erinnerung 14:30: Anruf Physio Henze"
+    assert sent[0][0] == "ich@example.de" and sent[0][1] == "Erinnerung 14:30: Anruf Praxis Muster"
     # neue Uhrzeit → neue Erinnerung; weit verspätet → still übersprungen
     c.patch(f"/api/v1/tasks/{t['id']}", json={"due_time": "08:00"})
     with connect() as conn:

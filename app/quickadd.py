@@ -4,7 +4,7 @@ Erkannt wird (Groß-/Kleinschreibung egal, Reihenfolge egal):
 - Fälligkeit: heute, morgen, übermorgen, Wochentage (mo/montag … so./sonntag → der nächste dieser Tag),
   „nächste woche“ (Montag), „in 3 tagen“, Datum „12.11.“ oder „12.11.2026“
 - Priorität: !hoch / !1, !mittel / !2, !normal / !niedrig / !3
-- Projekt oder Aufgabenliste: #name (ohne Leerzeichen, Anfang reicht – „#praxis“ findet „Praxis Henze“)
+- Projekt oder Aufgabenliste: #name (ohne Leerzeichen, Anfang reicht – „#praxis“ findet „Praxis Muster“)
 - Zuständige (nur im Team-Modus): @benutzername oder @vorname
 - Uhrzeit (Erinnerung): um 14, um 14:30, 14:30, 14 uhr
 - Wiederholung: täglich, werktags, wöchentlich, monatlich, jährlich, jeden tag/montag/…/monat, alle 2 wochen

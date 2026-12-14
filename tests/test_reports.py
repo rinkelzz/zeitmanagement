@@ -23,7 +23,7 @@ def client(user="admin", pw=PW):
 
 
 def _seed(chef, anna_id):
-    ph = chef.post("/api/v1/customers", json={"name": "Physio Henze"}).json()["id"]
+    ph = chef.post("/api/v1/customers", json={"name": "Praxis Muster"}).json()["id"]
     web = chef.post("/api/v1/projects", json={"kind": "project", "name": "Website", "customer_id": ph, "member_ids": [anna_id]}).json()["id"]
     it = chef.post("/api/v1/projects", json={"kind": "project", "name": "Interne IT"}).json()["id"]
     task = chef.post("/api/v1/tasks", json={"title": "Startseite", "project_id": web}).json()["id"]
@@ -43,7 +43,7 @@ def test_report_grouping_and_rights(tmp_path):
         q = {"from": D(7), "to": T.isoformat()}
         r = chef.get("/api/v1/reports/times", params=q).json()
         assert r["total_minutes"] == 90 + 45 + 60 and r["total"] == "3:15" and r["count"] == 3 and r["show_users"]
-        assert [g["label"] for g in r["groups"]] == ["Physio Henze", "Ohne Kunde"]
+        assert [g["label"] for g in r["groups"]] == ["Praxis Muster", "Ohne Kunde"]
         assert r["groups"][0]["minutes"] == 150 and r["groups"][0]["children"][0]["label"] == "Website"
         assert set(r["groups"][0]["users"]) == {"Administrator", "Anna"}
         assert "user" in r["group_options"]
@@ -54,7 +54,7 @@ def test_report_grouping_and_rights(tmp_path):
         r = chef.get("/api/v1/reports/times", params={**q, "group": "day"}).json()
         assert [g["minutes"] for g in r["groups"]] == [135, 60]  # chronologisch
         assert chef.get("/api/v1/reports/times", params={**q, "customer_id": 0}).json()["total_minutes"] == 45
-        assert chef.get("/api/v1/reports/times", params={**q, "customer_id": ph}).json()["filters"] == ["Kunde: Physio Henze"]
+        assert chef.get("/api/v1/reports/times", params={**q, "customer_id": ph}).json()["filters"] == ["Kunde: Praxis Muster"]
         assert chef.get("/api/v1/reports/times", params={**q, "group": "quatsch"}).status_code == 400
         assert chef.get("/api/v1/reports/times", params={"from": T.isoformat(), "to": D(3)}).status_code == 400
         # Mitarbeiter: nur eigene Zeiten, keine Gruppierung nach Mitarbeiter

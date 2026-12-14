@@ -251,7 +251,7 @@ Unter **Verwaltung → Helpdesk → E-Mail-Postfach** trägst du ein Postfach ei
 SSL oder STARTTLS). Die App ruft es alle paar Minuten ab:
 
 - **Neue Mail** von einem Melder, der schon einmal gemeldet hat, oder aus einer **Absender-Domain** des Projekts
-  (Spalte in der Tabelle „Formular-Links pro Projekt“, z. B. `physio-henze.de`) → neues Ticket mit Eingangsbestätigung.
+  (Spalte in der Tabelle „Formular-Links pro Projekt“, z. B. `praxis-muster.de`) → neues Ticket mit Eingangsbestätigung.
 - **Antwort** mit `[#T-2026-0042]` im Betreff (oder auf unsere letzte Mail) vom Melder bzw. aus seiner Domain →
   landet im Ticket, ohne den zitierten alten Text. Wartende oder erledigte Tickets sind danach wieder „In Arbeit“.
 - **Alles andere** → Tickets → **📥 Unzugeordnet**: Projekt wählen, „Ticket anlegen“ – auf Wunsch merkt sich die App
@@ -303,8 +303,8 @@ Handy. In der Ticketansicht kopierst du ihn oder erneuerst ihn, falls er in fals
 ### Bereiche pro Formular (ab 1.5)
 
 Jedes Formular kann eigene **Bereiche** anbieten, und jeder Bereich kann in ein **eigenes Projekt** führen. Ein Kunde bekommt
-einen einzigen Link, zum Beispiel mit „IT“, „Theorg“ und „Webseite“, und die Meldungen landen getrennt in *Henze IT*,
-*Henze Theorg* und *Henze Webseite*. So bleiben auch Zeiten und Auswertungen sauber getrennt. Mit eigenen Bereichen ist die
+einen einzigen Link, zum Beispiel mit „IT“, „Theorg“ und „Webseite“, und die Meldungen landen getrennt in *Muster IT*,
+*Muster Theorg* und *Muster Webseite*. So bleiben auch Zeiten und Auswertungen sauber getrennt. Mit eigenen Bereichen ist die
 Auswahl Pflicht. Ohne sie bleibt alles wie bisher. Einstellen unter *Verwaltung → Helpdesk → Formulare → Bereiche*. Das gilt
 auch für neue Meldungen im Melder-Portal.
 
@@ -313,7 +313,7 @@ auch für neue Meldungen im Melder-Portal.
 ### Claude-Anbindung (ab 1.3, Aufgaben ab 1.4)
 
 Mit der Erweiterung **Zeitmanagement** für Claude Desktop trägt Claude Aufgaben für dich ein („Trag mir ein: Theorg-Update
-bei Physio Henze bis Freitag“), zeigt, was ansteht, hakt ab und bearbeitet Tickets. Antworten an Melder schreibt Claude **als Entwurf**.
+bei Praxis Muster bis Freitag“), zeigt, was ansteht, hakt ab und bearbeitet Tickets. Antworten an Melder schreibt Claude **als Entwurf**.
 Ein Entwurf geht nicht an den Melder, sondern steht im Ticket mit den Knöpfen *Senden*, *Senden + Erledigt*, *Bearbeiten* und
 *Verwerfen*. In der Ticketliste zeigt „✎ Entwurf“, wo etwas auf Freigabe wartet.
 

@@ -31,10 +31,10 @@ keinen Text, die Erweiterung meldet das dann.
    herunterladen und in Claude Desktop installieren: *Einstellungen → Erweiterungen → Advanced settings →
    Install Extension…*
 2. Drei Felder ausfüllen:
-   - **Obsidian-Vault:** der Vault-Ordner, z. B. `C:\Users\tim\Documents\Gehirn\Obsidian`
+   - **Obsidian-Vault:** der Vault-Ordner, z. B. `C:\Users\name\Documents\Obsidian`
    - **Freigegebene Ordner:** relativ zum Vault, mehrere mit `;` getrennt. Einzelne Notizen gehen auch, z. B.
-     `01 Projekte/Theorg Physio Henze; 01 Projekte/Theorg Physio Henze.md`
-   - **Ordner für neue Notizen:** z. B. `01 Projekte/Theorg Physio Henze/Lösungen`. Er wird beim ersten Anlegen erstellt
+     `01 Projekte/Theorg Praxis Muster; 01 Projekte/Theorg Praxis Muster.md`
+   - **Ordner für neue Notizen:** z. B. `01 Projekte/Theorg Praxis Muster/Lösungen`. Er wird beim ersten Anlegen erstellt
      und muss in einem freigegebenen Ordner liegen. Leer lassen, wenn Claude nichts schreiben soll.
 3. Im Chat testen: *„Zeig mir, welche Obsidian-Notizen du sehen kannst.“*
 

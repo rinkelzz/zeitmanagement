@@ -39,12 +39,12 @@ def rng(c, a, b, **kw):
 
 
 def test_single_and_all_day(c):
-    e = ev(c, title="Physio Henze vor Ort", location="Hauptstr. 1", alarm_minutes=30)
+    e = ev(c, title="Praxis Muster vor Ort", location="Hauptstr. 1", alarm_minutes=30)
     assert e["start"].startswith("2026-11-10T09:00") and e["end"].startswith("2026-11-10T10:30") and e["alarm_minutes"] == 30
     a = ev(c, title="Urlaub", start="2026-11-12T00:00", end="2026-11-14T00:00", all_day=True)
     assert a["all_day"] and a["day"] == "2026-11-12" and a["last_day"] == "2026-11-14"
     r = rng(c, "2026-11-09", "2026-11-15")
-    assert [x["title"] for x in r["events"]] == ["Urlaub", "Physio Henze vor Ort"]
+    assert [x["title"] for x in r["events"]] == ["Urlaub", "Praxis Muster vor Ort"]
     assert rng(c, "2026-11-13", "2026-11-13")["events"][0]["title"] == "Urlaub"        # mehrtägig: auch mittendrin
     assert rng(c, "2026-11-15", "2026-11-20")["events"] == []
     assert c.post("/api/v1/events", json={"title": "x", "start": "2026-11-10T10:00", "end": "2026-11-10T09:00"}).status_code == 400

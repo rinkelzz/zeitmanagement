@@ -398,7 +398,7 @@ CREATE TABLE IF NOT EXISTS mail_seen (
 CREATE TABLE IF NOT EXISTS ticket_senders (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    pattern     TEXT NOT NULL UNIQUE COLLATE NOCASE   -- Domain (physio-henze.de) oder Adresse (chef@gmx.de)
+    pattern     TEXT NOT NULL UNIQUE COLLATE NOCASE   -- Domain (praxis-muster.de) oder Adresse (chef@gmx.de)
 );
 """)
     if "last_mail_id" not in _columns(conn, "tickets"):
@@ -508,7 +508,7 @@ def _m13_api_scopes(conn: sqlite3.Connection) -> None:
 
 
 def _m14_form_categories(conn: sqlite3.Connection) -> None:
-    """Version 1.5: Kategorien pro Formular, jede mit eigenem Ziel-Projekt (z. B. Henze: IT, Theorg, Webseite)."""
+    """Version 1.5: Kategorien pro Formular, jede mit eigenem Ziel-Projekt (z. B. Muster: IT, Theorg, Webseite)."""
     conn.execute("""
 CREATE TABLE IF NOT EXISTS ticket_form_categories (
     form_project_id   INTEGER NOT NULL REFERENCES ticket_forms(project_id) ON DELETE CASCADE,
