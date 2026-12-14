@@ -507,6 +507,19 @@ def _m13_api_scopes(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE api_keys ADD COLUMN scopes TEXT NOT NULL DEFAULT 'helpdesk'")
 
 
+def _m14_form_categories(conn: sqlite3.Connection) -> None:
+    """Version 1.5: Kategorien pro Formular, jede mit eigenem Ziel-Projekt (z. B. Henze: IT, Theorg, Webseite)."""
+    conn.execute("""
+CREATE TABLE IF NOT EXISTS ticket_form_categories (
+    form_project_id   INTEGER NOT NULL REFERENCES ticket_forms(project_id) ON DELETE CASCADE,
+    category_id       INTEGER NOT NULL REFERENCES ticket_categories(id) ON DELETE CASCADE,
+    target_project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL,   -- leer = Projekt des Formulars
+    sort              INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (form_project_id, category_id)
+)""")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_form_cat_target ON ticket_form_categories(target_project_id)")
+
+
 # Version → Schritt. Nur anhängen, nie ändern!
 MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _m1_basis,
@@ -522,6 +535,7 @@ MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     11: _m11_app_hilfe,
     12: _m12_api_keys,
     13: _m13_api_scopes,
+    14: _m14_form_categories,
 }
 SCHEMA_VERSION = max(MIGRATIONS)
 

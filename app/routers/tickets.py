@@ -560,11 +560,11 @@ def update_hd_settings(data: HdSettingsIn, admin=Depends(admin_user), conn: sqli
     return hd_settings(conn)
 
 
-def _form_out(r, base: str, senders: dict) -> dict:
+def _form_out(r, base: str, senders: dict, routes: dict) -> dict:
     return {"project_id": r["id"], "project": r["name"], "project_color": r["color"], "customer": r["customer"],
             "active": bool(r["active"]), "token": r["token"], "assignee_id": r["assignee_id"],
             "url": f"{base}/melden/{r['token']}" if r["token"] else None, "open": r["open"] or 0,
-            "senders": senders.get(r["id"], [])}
+            "senders": senders.get(r["id"], []), "routes": routes.get(r["id"], [])}
 
 
 @router.get("/helpdesk/forms")
@@ -581,10 +581,20 @@ def list_forms(request: Request, admin=Depends(admin_user), conn: sqlite3.Connec
     senders: dict = {}
     for s in conn.execute("SELECT project_id, pattern FROM ticket_senders ORDER BY pattern"):
         senders.setdefault(s["project_id"], []).append(s["pattern"])
-    return {"forms": [_form_out(r, base, senders) for r in rows], "public_url_set": configured or bool(app_settings.public_url)}
+    routes: dict = {}
+    for fc in conn.execute("SELECT form_project_id, category_id, target_project_id FROM ticket_form_categories ORDER BY sort"):
+        routes.setdefault(fc["form_project_id"], []).append({"category_id": fc["category_id"], "project_id": fc["target_project_id"]})
+    return {"forms": [_form_out(r, base, senders, routes) for r in rows], "public_url_set": configured or bool(app_settings.public_url)}
+
+
+class RouteIn(BaseModel):
+    category_id: int
+    project_id: Optional[int] = Field(None, description="Ziel-Projekt; leer = Projekt des Formulars")
 
 
 class FormIn(BaseModel):
+    routes: Optional[List[RouteIn]] = Field(None, description="Bereiche dieses Formulars mit Ziel-Projekt; leere Liste = alle "
+                                                               "Kategorien, Auswahl freiwillig (wie bis 1.4)")
     active: Optional[bool] = None
     assignee_id: Optional[int] = Field(None, description="0 = Chef bekommt den Hinweis")
     regenerate: bool = Field(False, description="neuen Link erzeugen, der alte wird ungültig")
@@ -611,6 +621,24 @@ def save_form(project_id: int, data: FormIn, request: Request, admin=Depends(adm
         aid = data.assignee_id or None
         _check_assignee(conn, aid, project_id)
         conn.execute("UPDATE ticket_forms SET assignee_id = ? WHERE project_id = ?", (aid, project_id))
+    if data.routes is not None:
+        seen = set()
+        for r in data.routes:
+            if r.category_id in seen:
+                raise HTTPException(400, "Jede Kategorie nur einmal pro Formular")
+            seen.add(r.category_id)
+            if not conn.execute("SELECT 1 FROM ticket_categories WHERE id = ? AND archived = 0", (r.category_id,)).fetchone():
+                raise HTTPException(400, "Unbekannte Kategorie")
+            if r.project_id and not conn.execute("SELECT 1 FROM projects WHERE id = ? AND kind = 'project' AND archived = 0",
+                                                 (r.project_id,)).fetchone():
+                raise HTTPException(400, "Ziel-Projekt nicht gefunden (nur aktive Projekte)")
+        conn.execute("DELETE FROM ticket_form_categories WHERE form_project_id = ?", (project_id,))
+        conn.executemany("INSERT INTO ticket_form_categories(form_project_id, category_id, target_project_id, sort) VALUES (?, ?, ?, ?)",
+                         [(project_id, r.category_id, (r.project_id if r.project_id != project_id else None) or None, i)
+                          for i, r in enumerate(data.routes)])
+        names = {c["id"]: c["name"] for c in hd.active_categories(conn)}
+        audit(conn, admin["id"], "helpdesk_form", f"project:{project_id}",
+              f"{p['name']} · Bereiche: " + (", ".join(names.get(r.category_id, "?") for r in data.routes) or "alle (freiwillig)"))
     return list_forms(request, admin, conn)
 
 

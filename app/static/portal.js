@@ -153,9 +153,17 @@
     const pr = S.me.projects;
     $("nProjWrap").classList.toggle("hidden", pr.length < 2);
     $("nProj").innerHTML = pr.map(p => `<option value="${p.id}">${esc((p.customer ? p.customer + " · " : "") + p.name)}</option>`).join("");
-    const cats = S.me.categories || [];
-    $("nCatWrap").classList.toggle("hidden", !cats.length);
-    $("nCat").innerHTML = '<option value="">Weiß ich nicht</option>' + cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+    const fillCats = () => {   // Bereiche hängen vom gewählten Formular/Projekt ab (ab 1.5)
+      const p = pr.length > 1 ? pr.find(x => String(x.id) === $("nProj").value) : pr[0];
+      const cats = (p && p.categories) || S.me.categories || [];
+      const req = !!(p && p.category_required);
+      $("nCatWrap").classList.toggle("hidden", !cats.length);
+      $("nCat").innerHTML = (req ? '<option value="">Bitte wählen …</option>' : '<option value="">Weiß ich nicht</option>')
+        + cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      $("nCat").dataset.required = req ? "1" : "";
+    };
+    $("nProj").onchange = fillCats;
+    fillCats();
     if (S.me.hint) { $("nHintText").textContent = S.me.hint; $("nHint").classList.remove("hidden"); }
     $("nErr").textContent = ""; renderFiles("n"); show("vNew"); $("nTitle").focus();
   }
@@ -167,6 +175,7 @@
     if (S.me.projects.length > 1) body.project_id = Number($("nProj").value);
     if ($("nCat").value) body.category_id = Number($("nCat").value);
     if (!body.title || !body.body) { $("nErr").textContent = "Bitte Betreff und Beschreibung ausfüllen."; return; }
+    if ($("nCat").dataset.required && !body.category_id) { $("nErr").textContent = "Bitte einen Bereich auswählen."; return; }
     $("nSend").disabled = true;
     try {
       const r = await call("tickets", { method: "POST", json: body });

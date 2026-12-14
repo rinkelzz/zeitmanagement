@@ -651,20 +651,22 @@ async function loadHelpdeskAdmin() {
 }
 function renderHdForms() {
   const people = (state.users || []).filter(u => u.active);
-  $("hdForms").innerHTML = `<thead><tr><th>Projekt</th><th>Link</th><th>Absender-Domains</th>${isTeam() ? "<th>Bearbeiter</th>" : ""}<th class="num">offen</th><th></th></tr></thead><tbody>` +
+  $("hdForms").innerHTML = `<thead><tr><th>Projekt</th><th>Link</th><th title="Welche Kategorien das Formular anbietet und in welches Projekt sie gehen">Bereiche</th><th>Absender-Domains</th>${isTeam() ? "<th>Bearbeiter</th>" : ""}<th class="num">offen</th><th></th></tr></thead><tbody>` +
     (HD.forms.length ? HD.forms.map(f => {
       const live = f.token && f.active;
       return `<tr class="${live ? "" : "inactive"}"><td><span class="ptag"><i style="background:${esc(f.project_color)}"></i>${esc(f.project)}</span>
         ${f.customer ? `<span class="muted small">${esc(f.customer)}</span>` : ""}</td>
       <td>${live ? `<div class="linkbox"><code title="${esc(f.url)}">${esc(f.url)}</code><button class="mini" data-hcopy="${f.project_id}">Kopieren</button>
         <a class="btn mini" href="${esc(f.url)}" target="_blank" rel="noopener" title="Formular öffnen">↗</a></div>` : '<span class="muted">kein öffentliches Formular</span>'}</td>
+      <td>${f.token ? `<button class="mini" data-hcat="${f.project_id}" title="Kategorien und Ziel-Projekte festlegen">${(f.routes || []).length
+        ? `${f.routes.length} Bereich${f.routes.length === 1 ? "" : "e"} ✎` : "alle, freiwillig ✎"}</button>` : "—"}</td>
       <td><input data-hsend="${f.project_id}" value="${esc((f.senders || []).join(", "))}" placeholder="z. B. physio-henze.de" style="width:190px"></td>
       ${isTeam() ? `<td>${f.token ? `<select data-hwho="${f.project_id}"><option value="0">– Chef –</option>${people.map(u => `<option value="${u.id}" ${u.id === f.assignee_id ? "selected" : ""}>${esc(u.display_name)}</option>`).join("")}</select>` : "—"}</td>` : ""}
       <td class="num">${f.open || ""}</td>
       <td class="nowrap">${!f.token ? `<button class="mini primary" data-hon="${f.project_id}">Formular aktivieren</button>` :
         f.active ? `<button class="mini" data-hnew="${f.project_id}">Neuer Link</button> <button class="mini" data-hoff="${f.project_id}">Abschalten</button>` :
         `<button class="mini primary" data-hon="${f.project_id}">Wieder aktivieren</button>`}</td></tr>`;
-    }).join("") : `<tr><td colspan="5" class="muted">Noch keine Projekte – unter Aufgaben → Projekte anlegen.</td></tr>`) + "</tbody>";
+    }).join("") : `<tr><td colspan="6" class="muted">Noch keine Projekte – unter Aufgaben → Projekte anlegen.</td></tr>`) + "</tbody>";
   const put = async (pid, body) => {
     $("hdFormsErr").textContent = "";
     try { HD.forms = (await api("helpdesk/forms/" + pid, { method: "PUT", body })).forms; renderHdForms(); }
@@ -674,6 +676,7 @@ function renderHdForms() {
   $$("[data-hoff]").forEach(b => b.onclick = () => confirm("Formular abschalten? Der Link funktioniert dann nicht mehr.") && put(b.dataset.hoff, { active: false }));
   $$("[data-hnew]").forEach(b => b.onclick = () => confirm("Neuen Link erzeugen? Der alte funktioniert dann nicht mehr – z. B. auf Aushängen.") && put(b.dataset.hnew, { regenerate: true }));
   $$("[data-hwho]").forEach(s => s.onchange = () => put(s.dataset.hwho, { assignee_id: Number(s.value) }));
+  $$("[data-hcat]").forEach(b => b.onclick = () => editFormRoutes(Number(b.dataset.hcat), b.closest("tr"), put));
   $$("[data-hsend]").forEach(inp => inp.onchange = async () => {
     $("hdFormsErr").textContent = "";
     try {
@@ -688,6 +691,43 @@ function renderHdForms() {
     try { navigator.clipboard.writeText(f.url); okMsg($("hdFormsErr"), "Link kopiert."); } catch (e) { prompt("Link kopieren:", f.url); }
   });
 }
+// Bereiche eines Formulars: welche Kategorien es anbietet und in welches Projekt sie gehen (ab 1.5)
+async function editFormRoutes(pid, row, put) {
+  const open = row.nextElementSibling && row.nextElementSibling.classList.contains("catedit");
+  $$("#hdForms tr.catedit").forEach(r => r.remove());
+  if (open) return;
+  const f = HD.forms.find(x => x.project_id === pid);
+  let cats;
+  try { cats = await api("helpdesk/categories"); } catch (e) { $("hdFormsErr").textContent = e.message; return; }
+  cats = cats.filter(c => !c.archived);
+  const routes = new Map((f.routes || []).map(r => [r.category_id, r.project_id]));
+  const order = [...(f.routes || []).map(r => r.category_id), ...cats.map(c => c.id).filter(id => !routes.has(id))];
+  const byId = new Map(cats.map(c => [c.id, c]));
+  const projOpts = sel => `<option value="">${esc(f.project)} (dieses Projekt)</option>` + HD.forms.filter(x => x.project_id !== pid)
+    .map(x => `<option value="${x.project_id}" ${x.project_id === sel ? "selected" : ""}>${esc((x.customer ? x.customer + " · " : "") + x.project)}</option>`).join("");
+  const tr = document.createElement("tr");
+  tr.className = "catedit";
+  tr.innerHTML = `<td colspan="${row.children.length}"><div class="catbox">
+    <p class="muted small" style="margin:0 0 8px">Angehakte Kategorien erscheinen im Formular von <b>${esc(f.project)}</b> – dann ist die Auswahl Pflicht,
+      und die Meldung landet im gewählten Projekt. Nichts angehakt = wie bisher alle Kategorien, freiwillig, alles in ${esc(f.project)}.</p>
+    ${cats.length ? order.filter(id => byId.has(id)).map(id => { const c = byId.get(id); return `<div class="row catrow" data-cid="${id}">
+      <label class="inline" style="min-width:180px"><input type="checkbox" ${routes.has(id) ? "checked" : ""}>
+        <span class="ptag"><i style="background:${esc(c.color)}"></i>${esc(c.name)}</span></label>
+      <span class="muted small">→</span><select>${projOpts(routes.get(id))}</select></div>`; }).join("")
+      : '<p class="muted">Noch keine Kategorien – unten unter „Kategorien“ anlegen.</p>'}
+    <div class="row" style="margin-top:8px"><button class="primary mini" data-csave>Speichern</button><button class="mini" data-cclose>Schließen</button></div>
+  </div></td>`;
+  row.after(tr);
+  tr.querySelector("[data-cclose]").onclick = () => tr.remove();
+  tr.querySelector("[data-csave]").onclick = () => {
+    const out = [...tr.querySelectorAll(".catrow")].filter(r => r.querySelector("input").checked).map(r => {
+      const v = r.querySelector("select").value;
+      return { category_id: Number(r.dataset.cid), project_id: v ? Number(v) : null };
+    });
+    put(pid, { routes: out }).then(() => okMsg($("hdFormsErr"), out.length ? `${out.length} Bereich(e) gespeichert.` : "Formular zeigt wieder alle Kategorien."));
+  };
+}
+
 function fillHdSettings() {
   const s = HD.settings;
   $("hdConfirm").checked = s.mail_confirm; $("hdReply").checked = s.mail_reply; $("hdDone").checked = s.mail_done;

@@ -92,6 +92,26 @@ def known_projects(conn, email: str) -> List[Dict]:
     return [dict(r) for r in rows]
 
 
+def report_targets(conn, email: str) -> List[Dict]:
+    """Wofür der Melder im Portal neu melden kann: bekannte Projekte, zusammengefasst nach Formular (ab 1.5).
+    Wer z. B. Tickets in „Henze IT“ und „Henze Webseite“ hat, sieht einmal „Henze“ mit dessen Bereichen."""
+    from . import helpdesk as hd
+    out: Dict[int, Dict] = {}
+    for p in known_projects(conn, email):
+        key = hd.form_for_project(conn, p["id"])
+        if key in out:
+            continue
+        if key == p["id"]:
+            entry = dict(p)
+        else:
+            r = conn.execute("SELECT p.id, p.name, c.name AS customer FROM projects p LEFT JOIN customers c ON c.id = p.customer_id "
+                             "WHERE p.id = ?", (key,)).fetchone()
+            entry = dict(r)
+        entry.update(hd.public_categories(conn, key))
+        out[key] = entry
+    return sorted(out.values(), key=lambda e: ((e.get("customer") or "zzz").lower(), e["name"].lower()))
+
+
 # --- Anmeldung ----------------------------------------------------------------------------
 
 def request_login(conn, email: str) -> bool:

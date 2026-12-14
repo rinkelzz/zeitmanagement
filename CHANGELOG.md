@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.5.0] – 2026-12-14
+
+### Neu
+- **Bereiche pro Formular:** Unter *Verwaltung → Helpdesk → Formulare* hat jedes Formular einen Knopf „Bereiche“. Dort
+  hakst du an, welche Kategorien das Formular anbietet, und legst pro Kategorie fest, **in welches Projekt** die Meldung
+  geht. Beispiel: Ein Formular für Physio Henze mit „IT“ → *Henze IT*, „Theorg“ → *Henze Theorg* und „Webseite“ →
+  *Henze Webseite*. Der Kunde hat nur einen Link, die Tickets landen trotzdem getrennt.
+- Hat ein Formular eigene Bereiche, ist die Auswahl **Pflicht** („Bitte wählen …“). Ohne eigene Bereiche bleibt alles wie
+  bisher: alle Kategorien, freiwillig, alles ins Projekt des Formulars.
+- **Melder-Portal:** Neue Meldungen nutzen dieselben Bereiche und dieselbe Weiterleitung. Projekte, in die ein Formular
+  weiterleitet, erscheinen dort als ein Eintrag (z. B. „Henze“ statt drei Projekten).
+- Kein Ziel-Projekt gewählt oder Ziel-Projekt archiviert: Die Meldung landet im Projekt des Formulars. Eine archivierte
+  Kategorie verschwindet aus dem Formular. Bearbeiter ist weiterhin der des Formulars.
+
+### Technik
+- Neue Tabelle `ticket_form_categories` (Migration 14). API: `PUT /api/v1/helpdesk/forms/{id}` mit `routes`,
+  `GET /api/v1/public/form/{token}` liefert `category_required`.
+
 ## [1.4.3] – 2026-12-14
 
 ### Neu
@@ -415,6 +433,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.5.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.5.0
 [1.4.3]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.3
 [1.4.2]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.2
 [1.4.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.1

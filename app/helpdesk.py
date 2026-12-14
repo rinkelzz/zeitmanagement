@@ -107,6 +107,55 @@ def check_category(conn, category_id: Optional[int]) -> Optional[int]:
     return category_id
 
 
+# --- Kategorien pro Formular (ab 1.5) ------------------------------------------------------
+# Ein Formular kann eine Auswahl der globalen Kategorien anbieten, jede mit eigenem Ziel-Projekt. Dann ist die Kategorie
+# Pflicht, und das Ticket landet im Ziel-Projekt (leer/archiviert = Projekt des Formulars). Ohne Auswahl: wie bisher.
+
+def form_routes(conn, form_project_id: int) -> List[Dict]:
+    rows = conn.execute(
+        "SELECT c.id, c.name, c.color, fc.target_project_id, p.name AS target_project FROM ticket_form_categories fc "
+        "JOIN ticket_categories c ON c.id = fc.category_id AND c.archived = 0 "
+        "LEFT JOIN projects p ON p.id = fc.target_project_id AND p.archived = 0 "
+        "WHERE fc.form_project_id = ? ORDER BY fc.sort, c.sort, c.name", (form_project_id,)).fetchall()
+    return [{"id": r["id"], "name": r["name"], "color": r["color"],
+             "project_id": r["target_project_id"] if r["target_project"] else form_project_id,
+             "project": r["target_project"]} for r in rows]
+
+
+def public_categories(conn, form_project_id: int) -> Dict:
+    """Was das Formular anzeigt – ohne interne Projekt-IDs."""
+    routes = form_routes(conn, form_project_id)
+    if routes:
+        return {"categories": [{"id": r["id"], "name": r["name"], "color": r["color"]} for r in routes], "category_required": True}
+    return {"categories": active_categories(conn), "category_required": False}
+
+
+def route(conn, form_project_id: int, category_id: Optional[int]) -> tuple:
+    """→ (Projekt, Kategorie) für eine neue Meldung über dieses Formular. ValueError mit verständlichem Text bei Fehlern."""
+    routes = form_routes(conn, form_project_id)
+    if not routes:
+        try:
+            return form_project_id, check_category(conn, category_id)
+        except ValueError:
+            return form_project_id, None   # veraltete Auswahl im offenen Formular: ohne Kategorie
+    if not category_id:
+        raise ValueError("Bitte einen Bereich auswählen.")
+    hit = next((r for r in routes if r["id"] == category_id), None)
+    if not hit:
+        raise ValueError("Bitte einen Bereich aus der Liste auswählen (die Auswahl hat sich geändert – Seite neu laden).")
+    return hit["project_id"], category_id
+
+
+def form_for_project(conn, project_id: int) -> int:
+    """Zu welchem Formular gehört ein Projekt? Ziel-Projekte zählen zum Formular, das dorthin weiterleitet."""
+    if conn.execute("SELECT 1 FROM ticket_form_categories WHERE form_project_id = ?", (project_id,)).fetchone():
+        return project_id
+    r = conn.execute("SELECT fc.form_project_id FROM ticket_form_categories fc JOIN ticket_forms f ON f.project_id = fc.form_project_id "
+                     "JOIN projects p ON p.id = fc.form_project_id AND p.archived = 0 "
+                     "WHERE fc.target_project_id = ? ORDER BY f.active DESC, fc.form_project_id LIMIT 1", (project_id,)).fetchone()
+    return r[0] if r else project_id
+
+
 def system_message(conn: sqlite3.Connection, ticket_id: int, text: str, actor_id: Optional[int] = None) -> None:
     conn.execute("INSERT INTO ticket_messages(ticket_id, kind, author_id, body, created_at) VALUES (?, 'system', ?, ?, ?)",
                  (ticket_id, actor_id, text, now_utc_str()))

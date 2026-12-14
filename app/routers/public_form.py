@@ -75,7 +75,7 @@ def form_info(token: str, conn: sqlite3.Connection = Depends(get_db)):
             "hint": get_setting(conn, "hd_form_hint"), "privacy_url": get_setting(conn, "hd_privacy_url"),
             "attachments": get_setting(conn, "hd_attachments") == "1",
             "max_files": hd.MAX_FILES, "max_mb": hd.MAX_FILE_BYTES // 1048576,
-            "categories": hd.active_categories(conn)}
+            **hd.public_categories(conn, f["project_id"])}
 
 
 _SAFE = re.compile(r"^[\w .,+()/:-]*$")
@@ -106,17 +106,10 @@ class ReportIn(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
     body: str = Field(..., min_length=1, max_length=20000)
     urgent: bool = False
-    category_id: Optional[int] = Field(None, description="Bereich – optional, „weiß ich nicht“ = leer")
+    category_id: Optional[int] = Field(None, description="Bereich – Pflicht, wenn das Formular eine eigene Auswahl hat, sonst optional")
     privacy: bool = Field(False, description="Datenschutzhinweise gelesen (nur nötig, wenn ein Link eingestellt ist)")
     website: str = Field("", max_length=200, description="verstecktes Feld – muss leer bleiben")
     system: Optional[SystemIn] = Field(None, description="nur aus der Hilfe-Seite einer App")
-
-
-def _cat(conn, category_id):
-    try:
-        return hd.check_category(conn, category_id)
-    except ValueError:
-        return None   # veraltete Auswahl im offenen Formular: einfach ohne Kategorie
 
 
 @router.post("/api/v1/public/form/{token}", status_code=201)
@@ -133,13 +126,17 @@ def submit(token: str, data: ReportIn, request: Request, background: BackgroundT
         raise HTTPException(400, "Bitte eine gültige E-Mail-Adresse angeben.")
     if get_setting(conn, "hd_privacy_url") and not data.privacy:
         raise HTTPException(400, "Bitte bestätige, dass du die Datenschutzhinweise gelesen hast.")
+    try:
+        project_id, category_id = hd.route(conn, f["project_id"], data.category_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
     note_failure(ip_key)
     note_failure(form_key)
     with_files = get_setting(conn, "hd_attachments") == "1"
     app, meta = _system(data.system)
-    t = hd.create_ticket(conn, project_id=f["project_id"], title=data.title.strip(), body=data.body, priority=1 if data.urgent else 3,
+    t = hd.create_ticket(conn, project_id=project_id, title=data.title.strip(), body=data.body, priority=1 if data.urgent else 3,
                          source="app" if app else "form", app=app, meta=meta, requester_name=data.name.strip(), requester_email=email, requester_phone=data.phone.strip(),
-                         assignee_id=f["assignee_id"], with_upload_key=with_files, category_id=_cat(conn, data.category_id))
+                         assignee_id=f["assignee_id"], with_upload_key=with_files, category_id=category_id)
     nr = hd.number(t["year"], t["seq"])
     audit(conn, None, "ticket_created", f"ticket:{t['id']}", f"{nr} · {'App ' + app if app else 'Formular'} · {data.name.strip()} <{email}>")
     background.add_task(hd.mail_created, t["id"])

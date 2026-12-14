@@ -60,7 +60,11 @@
       if (b && b.logo) { $("pLogo").src = "../api/v1/branding/logo?v=" + b.logo.version; $("pLogo").classList.remove("hidden"); $("pLogoTxt").classList.add("hidden"); }
     } catch (e) { /* ohne Logo */ }
     if (info.categories && info.categories.length) {
-      $("fCat").innerHTML = '<option value="">Weiß ich nicht</option>' + info.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      const req = !!info.category_required;
+      $("fCat").innerHTML = (req ? '<option value="">Bitte wählen …</option>' : '<option value="">Weiß ich nicht</option>')
+        + info.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      $("fCat").required = req;
+      $("fCatLabel").textContent = req ? "Bereich *" : "Bereich (optional)";
       $("fCatWrap").classList.remove("hidden");
     }
     showSys();
@@ -104,6 +108,7 @@
     if (!body.name || !body.email || !body.title || !body.body) { $("fErr").textContent = "Bitte alle Felder mit * ausfüllen."; return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email)) { $("fErr").textContent = "Bitte eine gültige E-Mail-Adresse angeben."; return; }
     if (info.privacy_url && !body.privacy) { $("fErr").textContent = "Bitte bestätige die Datenschutzhinweise."; return; }
+    if (info.category_required && !body.category_id) { $("fErr").textContent = "Bitte einen Bereich auswählen."; $("fCat").focus(); return; }
     $("fSend").disabled = true; $("fSend").textContent = "Wird gesendet …";
     try {
       const r = await call(API + "form/" + encodeURIComponent(token), {

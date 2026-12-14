@@ -300,6 +300,16 @@ Handy. In der Ticketansicht kopierst du ihn oder erneuerst ihn, falls er in fals
 | ![Textbausteine](docs/screenshots/baustein.png) | ![Helpdesk-Kennzahlen](docs/screenshots/helpdesk-kennzahlen.png) |
 | ![Ticket-Bericht als PDF](docs/screenshots/ticket-pdf.png) | ![Kategorien](docs/screenshots/kategorien.png) |
 
+### Bereiche pro Formular (ab 1.5)
+
+Jedes Formular kann eigene **Bereiche** anbieten, und jeder Bereich kann in ein **eigenes Projekt** führen. Ein Kunde bekommt
+einen einzigen Link, zum Beispiel mit „IT“, „Theorg“ und „Webseite“, und die Meldungen landen getrennt in *Henze IT*,
+*Henze Theorg* und *Henze Webseite*. So bleiben auch Zeiten und Auswertungen sauber getrennt. Mit eigenen Bereichen ist die
+Auswahl Pflicht. Ohne sie bleibt alles wie bisher. Einstellen unter *Verwaltung → Helpdesk → Formulare → Bereiche*. Das gilt
+auch für neue Meldungen im Melder-Portal.
+
+![Bereiche eines Formulars mit Ziel-Projekten](docs/screenshots/formular-bereiche.png)
+
 ### Claude-Anbindung (ab 1.3, Aufgaben ab 1.4)
 
 Mit der Erweiterung **Zeitmanagement** für Claude Desktop trägt Claude Aufgaben für dich ein („Trag mir ein: Theorg-Update
@@ -349,6 +359,7 @@ aus** und muss einmal eingeschaltet werden.
 | **1.0** ✅ | **Helpdesk-Komfort:** Kategorien, Textbausteine (gemeinsam + persönlich), Zeit pro Ticket in der Auswertung, Helpdesk-Kennzahlen, Ticket-Bericht als PDF |
 | **1.3** ✅ | **Claude-Anbindung:** API-Schlüssel nur für den Helpdesk, Antwort-Entwürfe mit Freigabe, Erweiterung für Claude Desktop (`.mcpb`) |
 | **1.4** ✅ | **Aufgaben über Claude:** Schlüssel mit Bereichen (Helpdesk, Aufgaben), Werkzeuge kommen von der App – Updates ohne neue Erweiterung |
+| **1.5** ✅ | **Bereiche pro Formular:** eigene Kategorien je Formular, Pflichtauswahl, jede Kategorie in ihr eigenes Projekt |
 
 ## Installation auf der Synology
 
