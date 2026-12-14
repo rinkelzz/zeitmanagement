@@ -15,8 +15,21 @@
 
 const VERSION = "1.4.0";
 const MIN_APP = "1.4.0";
-const BASE = (process.env.ZM_URL || "").trim().replace(/\/+$/, "");
-const KEY = (process.env.ZM_API_KEY || "").trim();
+// Eingaben großzügig säubern: Anführungszeichen, Leerzeichen, „Bearer “ oder „ZM_API_KEY=“ davor
+function clean(v) {
+  return String(v || "").trim().replace(/^["'„“]+|["'“”]+$/g, "").replace(/^(ZM_API_KEY|ZM_URL)\s*=\s*/i, "").replace(/^Bearer\s+/i, "").trim();
+}
+const BASE = clean(process.env.ZM_URL).replace(/\/+$/, "");
+const RAW_KEY = String(process.env.ZM_API_KEY || "");
+const KEY = clean(RAW_KEY).replace(/\s+/g, "");
+
+// Beschreibung des eingetragenen Schlüssels ohne ihn preiszugeben (für die Fehlersuche)
+function keyInfo() {
+  if (!RAW_KEY.trim()) return "kein Schlüssel eingetragen";
+  if (/\$\{/.test(RAW_KEY)) return "Claude Desktop hat den Schlüssel nicht eingesetzt (Platzhalter ${…} statt Schlüssel) – Erweiterung entfernen, neu installieren und den Schlüssel neu eintragen";
+  if (!KEY.startsWith("zm_")) return `der Eintrag beginnt mit „${KEY.slice(0, 3)}…“ statt mit „zm_“ (Länge ${KEY.length}) – bitte nur den Schlüssel aus „Mein Zugang“ einfügen`;
+  return `Schlüssel ${KEY.slice(0, 6)}… (Länge ${KEY.length}${KEY.length === 51 ? ", passt" : ", erwartet 51"})`;
+}
 const TIMEOUT_MS = 30000;
 
 const FALLBACK_INSTRUCTIONS = "Zeitmanagement (Aufgaben und Helpdesk). Antworten an Melder nur nach ausdrücklicher Freigabe senden; "
@@ -28,6 +41,7 @@ async function api(method, path, body, timeout = TIMEOUT_MS) {
   if (!BASE) throw new ApiError("Keine Adresse eingetragen – in Claude Desktop bei der Erweiterung „Zeitmanagement“ die Adresse der App eintragen (z. B. http://192.168.1.10:8770).");
   if (!/^https?:\/\//i.test(BASE)) throw new ApiError("Die Adresse muss mit http:// oder https:// beginnen.");
   if (!KEY) throw new ApiError("Kein API-Schlüssel eingetragen – im Zeitmanagement unter Mein Zugang → Claude-Zugang erzeugen.");
+  if (!KEY.startsWith("zm_") || /\$\{/.test(RAW_KEY)) throw new ApiError("API-Schlüssel nicht verwendbar: " + keyInfo() + ".");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
   let res;
@@ -49,7 +63,7 @@ async function api(method, path, body, timeout = TIMEOUT_MS) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const detail = typeof data.detail === "string" ? data.detail : `Fehler ${res.status}`;
-    if (res.status === 401) throw new ApiError("API-Schlüssel ungültig oder widerrufen – bitte im Zeitmanagement einen neuen erzeugen. (" + detail + ")");
+    if (res.status === 401) throw new ApiError(`API-Schlüssel abgelehnt: „${detail}“ – ${keyInfo()}. Prüfen: richtiger Schlüssel aus „Mein Zugang“, nicht widerrufen, und gehört er zu dieser App (${BASE})?`);
     // 1.3 kennt /mcp/… nicht und antwortet mit „nur der Helpdesk erreichbar“
     if (path.startsWith("mcp/") && (res.status === 404 || /nur der Helpdesk erreichbar/.test(detail)))
       throw new ApiError(`Das Zeitmanagement ist zu alt für diese Erweiterung – bitte auf Version ${MIN_APP} oder neuer aktualisieren (Paket-Zentrum).`);
@@ -70,11 +84,11 @@ async function check() {
   try {
     const d = await api("GET", "mcp/tools", undefined, 10000);
     const scopes = { helpdesk: "Helpdesk", tasks: "Aufgaben" };
-    return [`Verbunden mit ${BASE}.`, `Zeitmanagement ${d.version}, Erweiterung ${VERSION}.`, `Angemeldet als: ${d.user}.`,
+    return [`Verbunden mit ${BASE}.`, `Zeitmanagement ${d.version}, Erweiterung ${VERSION}.`, `Angemeldet als: ${d.user} (${keyInfo()}).`,
             `Bereiche: ${(d.scopes || []).map(s => scopes[s] || s).join(", ") || "keine (Modul abgeschaltet?)"}.`,
             `${d.tools.length} Werkzeuge verfügbar: ${d.tools.map(t => t.name).join(", ")}.`, `Heute: ${d.today}.`].join("\n");
   } catch (e) {
-    return "Keine Verbindung: " + e.message;
+    return `Keine Verbindung (Erweiterung ${VERSION}, Adresse ${BASE || "–"}): ` + e.message;
   }
 }
 

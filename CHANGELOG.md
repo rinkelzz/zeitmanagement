@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.4.2] – 2026-12-14
+
+### Behoben
+- Claude-Erweiterung: Der API-Schlüssel wird großzügiger gelesen (Anführungszeichen, Leerzeichen, „Bearer “ oder
+  „ZM_API_KEY=“ davor werden entfernt). `verbindung_pruefen` sagt jetzt genau, was mit dem eingetragenen Schlüssel nicht
+  stimmt, ohne ihn preiszugeben: fehlt, beginnt nicht mit `zm_`, falsche Länge oder Platzhalter, den Claude Desktop nicht
+  ersetzt hat. Die App selbst ist unverändert.
+
 ## [1.4.1] – 2026-12-14
 
 ### Behoben
@@ -399,6 +407,7 @@ Erste Version: das Fundament. Aufgaben (0.2) und Projektzeiten (0.3) folgen.
 - Echte Client-IP hinter dem DSM-Reverse-Proxy nur von 127.0.0.1, kein SMTP-Passwort in Sicherungen,
   CSV-Export gegen Formel-Injection geschützt. Details in [SECURITY.md](SECURITY.md).
 
+[1.4.2]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.2
 [1.4.1]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.1
 [1.4.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.4.0
 [1.3.0]: https://github.com/rinkelzz/zeitmanagement/releases/tag/v1.3.0
