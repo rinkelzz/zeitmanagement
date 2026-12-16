@@ -520,6 +520,13 @@ CREATE TABLE IF NOT EXISTS ticket_form_categories (
     conn.execute("CREATE INDEX IF NOT EXISTS idx_form_cat_target ON ticket_form_categories(target_project_id)")
 
 
+def _m15_helpdesk_events(conn):
+    conn.execute("""CREATE TABLE helpdesk_events (
+        message_id INTEGER PRIMARY KEY REFERENCES ticket_messages(id) ON DELETE CASCADE,
+        first_message INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+        due INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '')""")
+
+
 # Version → Schritt. Nur anhängen, nie ändern!
 MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _m1_basis,
@@ -536,6 +543,7 @@ MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     12: _m12_api_keys,
     13: _m13_api_scopes,
     14: _m14_form_categories,
+    15: _m15_helpdesk_events,
 }
 SCHEMA_VERSION = max(MIGRATIONS)
 

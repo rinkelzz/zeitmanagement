@@ -374,6 +374,10 @@
         <fieldset><legend>Mails an Melder</legend>
           <label class="inline"><input type="checkbox" id="hdConfirm"> Eingangsbestätigung mit Ticketnummer</label>
           <label class="inline"><input type="checkbox" id="hdReply"> Antworten per Mail verschicken</label>
+          <label class="inline"><input type="checkbox" id="hdChanna"> Channa darf in den freigegebenen Projekten automatisch antworten (Kopie an admin)</label>
+          <label>Channa-Projekt<select id="hdChannaProject"></select></label>
+          <label>Channa-Server (private IPv4)<input id="hdChannaHost"></label>
+          <label>SHA-256-Fingerabdruck des Zertifikats<input id="hdChannaPin" maxlength="64"></label>
           <label class="inline"><input type="checkbox" id="hdDone"> Mail bei „erledigt“</label>
           <p class="muted small">Betreff mit Kennung, z. B. <code>[#T-2026-0042]</code>. Ohne Mailserver (Verwaltung → Mail) gehen keine Mails raus.</p>
         </fieldset>
