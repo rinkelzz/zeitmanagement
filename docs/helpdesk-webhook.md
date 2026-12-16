@@ -9,7 +9,10 @@ Kontos admin die Mailadresse prüfen. Antworten per Mail und die Channa-Freigabe
 Ohne zuverlässigen Mailempfang auch den Portalzugang für Rückfragen sicherstellen.
 
 Der Dienst erwartet POST /webhook/channa-entwurf auf Port 8766. Nur die NAS darf diesen
-Endpunkt erreichen. Der automatische Modus sendet nur vorgegebene Themenfragen.
+Endpunkt erreichen. Ab 1.6.1 sendet die NAS im Automatikbetrieb Wortfingerabdrücke an den
+lokalen Suchdienst (kb1). Diese sind keine Anonymisierung. Der Dienst gleicht sie mit dem
+THEORG-Handbuch ab. Nur bei passenden Quellen und eindeutiger Frage darf er klar zurückgeben.
+Ein älterer Dienst versteht kb1 nicht und löst die persönliche Übergabe aus.
 Die externe Textgenerierung erhält ausgewählte Handbuchauszüge. Die Antwort muss status,
 text und source liefern. Ohne klare Antwort erhält der Administrator die Übergabe.
 Jede automatische Antwort wird zuerst als Entwurf gespeichert und dem Administrator vor dem

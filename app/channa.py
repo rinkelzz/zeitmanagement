@@ -1,4 +1,4 @@
-"""Opt-in automatic Helpdesk replies. Only fixed topic questions leave the NAS."""
+"""Opt-in automatic Helpdesk replies. Use handbook word fingerprints for local search."""
 import re
 import http.client
 
@@ -7,30 +7,46 @@ from . import assistant_hook as hook, helpdesk as hd
 PAUSE = "Channa pausiert. Tim übernimmt dieses Ticket."
 TIM = "Danke für deinen Hinweis. Ich habe Tim um persönliche Unterstützung gebeten."
 CHECK = "Ich habe deine Frage zur persönlichen Prüfung an Tim weitergegeben."
-TOPICS = (
-    (r"\bdauertermin\w*\b", "Wie lege ich in THEORG Dauertermine an?"),
-    (r"\bgruppenbelegung\b", "Was bedeutet Gruppenbelegung im THEORG-Terminplan?"),
-    (r"\bterminspalte\w*\b", "Wie richte ich eine Terminspalte in THEORG ein?"),
-    (r"\bterminplan\b.*\beinricht\w*", "Wie richte ich den Terminplan in THEORG ein?"),
-)
+def current(text):
+    return re.split(r"(?im)^(?:>|von:|from:|am .+ schrieb|--\s*$|du kannst jederzeit tim)", text)[0].lower()
+
+
+def handover(text):
+    for line in re.split(r"[.!?\n]", current(text)):
+        if re.search(r"\b(?:nicht|kein\w*)\s+(?:an\s+)?tim\b|\btim\s+(?:bitte\s+)?nicht\b", line):
+            continue
+        if re.search(r"\btim\b|\b(?:menschen?|menschlichen?|rückruf|zurückrufen|weiterleiten|eskalieren)\b", line):
+            return True
+        if re.search(r"persönlich\w*|mitarbeiter\w*|support|ansprechpartner\w*|jemand\w*|berater\w*", line) and re.search(
+                r"sprech|kontakt|übernehm|einschalt|verbinde|dazuhol|zuschalt|bitte|anruf|übergeb|melden|weitergeb", line):
+            return True
+    return False
+
+
+def query(text):
+    # Compare fingerprints only against the local handbook vocabulary. Never send raw tickets.
+    import hashlib
+    text = re.sub(r"\S*(?:@|https?://|www\.)\S*|(?:name|telefon|adresse|versichertennummer)\s*:.*", " ", current(text))
+    words = re.findall(r"\b[a-zäöüß]{2,45}\b", text)
+    if not words or len(words) > 90:
+        return ""
+    return "kb1:" + ".".join(hashlib.sha256(w.encode()).hexdigest()[:16] for w in words)
 
 
 def decide(text, target):
-    text = re.split(r"(?im)^(?:>|von:|from:|am .+ schrieb|--\s*$|du kannst jederzeit tim)", text)[0].lower()
-    if re.search(r"\btim\b|\b(mensch|persönlich\w*|mitarbeiter|rückruf)\b", text):
-        if not re.search(r"\b(?:nicht|kein\w*)\s+(?:an\s+)?tim\b|\btim\s+(?:bitte\s+)?nicht\b", text):
-            return TIM, True
-    if re.search(r"lösch|stornier|absag|änder|verschieb|fehler|funktioniert nicht|abrechn|passwort|patient|dringend", text):
-        return CHECK, True
-    topics = [q for pattern, q in TOPICS if re.search(pattern, text)]
-    if not target or len(topics) != 1 or not re.search(r"wie\b|anleg|einricht|erstell|bedeut|was ist", text):
+    if handover(text):
+        return TIM, True
+    encoded = query(text)
+    if not target or not encoded:
         return CHECK, True
     try:
-        answer = hook.ask_n8n(target, topics[0])
+        answer = hook.ask_n8n(target, encoded)
         body = answer["text"].strip()
-        if (answer["status"] == "klar" and answer["source"].startswith(("THEORG-Hilfe/", "02 Software/THEORG/Terminplanung/"))
+        if answer["status"] == "tim":
+            return TIM, True
+        if (answer["status"] == "klar" and answer["source"].startswith(("THEORG-Hilfe/", "02 Software/THEORG/"))
                 and 0 < len(body) <= 1500 and not re.search(r"https?://|@|passwort|patientendaten|www\.", body, re.I)):
-            return body, False
+            return body.replace("**", ""), False
     except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
         pass
     return CHECK, True
@@ -52,7 +68,7 @@ def respond(db, row, cfg):
                          (tid, mark)).fetchone()
     if changed():
         # A manual draft or a newer message must never suppress a personal request.
-        if re.search(r"\btim\b", row["body"], re.I) and not db.execute(
+        if handover(row["body"]) and not db.execute(
                 "SELECT 1 FROM ticket_messages WHERE ticket_id=? AND kind='system' AND body=?", (tid, PAUSE)).fetchone():
             notify(db, row, hook.HANDOVER, True)
             hd.system_message(db, tid, PAUSE)

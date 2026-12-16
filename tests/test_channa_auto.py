@@ -27,7 +27,8 @@ def test_auto_and_handover(auto):
     c = data["c"]
     assert deliver(c, mid).is_success
     assert deliver(c, mid).is_success
-    assert calls == ["Wie lege ich in THEORG Dauertermine an?"]
+    assert len(calls) == 1 and calls[0].startswith("kb1:")
+    assert "dauertermine" not in calls[0].lower()
     sent = data["mails"]
     assert [m["to"] for m in sent] == ["chef@example.de", "s.beispiel@example.de"]
     assert all("Terminplan" in m["body"] and hook.INVITE in m["body"] for m in sent)
@@ -56,3 +57,24 @@ def test_switch_off(auto):
     data["c"].patch("/api/v1/helpdesk/settings", json={"channa": False})
     assert deliver(data["c"], mid).is_success
     assert not calls and not data["mails"]
+
+
+@pytest.mark.parametrize("text", ["Bitte Tim einschalten", "Ich möchte mit einem Menschen sprechen",
+                                  "Bitte an einen Mitarbeiter übergeben", "Bitte um Rückruf"])
+def test_personal(text):
+    from app import channa
+    assert channa.decide(text, None) == (channa.TIM, True)
+
+
+@pytest.mark.parametrize("question", ["Wie ändere ich die Öffnungszeiten?", "Wo finde ich die Warteliste?",
+                                      "Wie drucke ich eine Quittung?", "Was ist eine Mehrfachkarte?"])
+def test_manual_topics(question, monkeypatch):
+    from app import channa
+    answers = []
+    def lookup(target, key):
+        assert key.startswith("kb1:") and "@" not in key
+        answers.append(key)
+        return {"source": "THEORG-Hilfe/test.htm", "status": "unklar", "text": "nicht belegt"}
+    monkeypatch.setattr(hook, "ask_n8n", lookup)
+    assert channa.decide(question, {"url":"test"}) == (channa.CHECK, True)
+    assert len(answers) == 1
