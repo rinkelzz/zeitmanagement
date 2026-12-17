@@ -501,20 +501,30 @@ def delete(ticket_id: int, admin=Depends(admin_user), conn: sqlite3.Connection =
 # --- Verwaltung: Formular-Links und Einstellungen ---------------------------------
 
 HD_KEYS = ("hd_mail_confirm", "hd_mail_reply", "hd_mail_done", "hd_notify_new", "hd_attachments", "hd_portal", "hd_form_embed",
-           "hd_api")
+           "hd_api", "hd_channa")
 
 
 def hd_settings(conn) -> dict:
+    from ..assistant_hook import config
+    hook = config()
     out = {k[3:]: get_setting(conn, k) == "1" for k in HD_KEYS}
     out.update({"form_hint": get_setting(conn, "hd_form_hint"), "privacy_url": get_setting(conn, "hd_privacy_url"),
                 "retention_months": int(get_setting(conn, "hd_retention_months") or 0),
                 "public_url": get_setting(conn, "hd_public_url")})
     base = portal.base_url(conn)
     out["portal_url"] = f"{base}/portal" if base else None
+    if hook.get("managed") is True:
+        out["channa_project"] = hook["projects"][0]
+        out["channa_host"] = hook["n8n"]["url"].split("/")[2].split(":")[0]
+        out["channa_pin"] = hook["n8n"]["fingerprint"]
     return out
 
 
 class HdSettingsIn(BaseModel):
+    channa: Optional[bool] = None
+    channa_project: Optional[int] = None
+    channa_host: Optional[str] = None
+    channa_pin: Optional[str] = None
     mail_confirm: Optional[bool] = None
     mail_reply: Optional[bool] = None
     mail_done: Optional[bool] = None
@@ -537,6 +547,33 @@ def get_hd_settings(admin=Depends(admin_user), conn: sqlite3.Connection = Depend
 @router.patch("/helpdesk/settings")
 def update_hd_settings(data: HdSettingsIn, admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_db)):
     ch = data.model_dump(exclude_unset=True)
+    project = ch.pop("channa_project", None)
+    host = ch.pop("channa_host", None)
+    pin = ch.pop("channa_pin", None)
+    if project and host and pin:
+        import ipaddress
+        import json
+        from .. import assistant_hook as hook
+        try:
+            ip = ipaddress.IPv4Address(host)
+            if not any(ip in ipaddress.ip_network(net) for net in ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16")):
+                raise ValueError()
+        except ValueError:
+            raise HTTPException(400, "Private IPv4-Adresse erforderlich")
+        if not re.fullmatch("[0-9a-f]{64}", pin) or not conn.execute(
+                "SELECT 1 FROM projects WHERE id=? AND kind='project' AND archived=0", (project,)).fetchone():
+            raise HTTPException(400, "Projekt oder Zertifikat ungültig")
+        path = hook.settings.data_dir / "helpdesk-hook.json"
+        if path.exists() and not hook.config().get("managed"):
+            raise HTTPException(409, "Vorhandene manuelle Konfiguration bleibt erhalten.")
+        config = {"projects": [project], "managed": True, "auto_reply": True,
+                  "n8n": {"url": f"https://{ip}:8766/webhook/channa-entwurf", "fingerprint": pin}}
+        if config != hook.config():
+            temp = path.with_suffix(".tmp")
+            temp.write_text(json.dumps(config), encoding="utf-8")
+            temp.replace(path)
+            audit(conn, admin["id"], "channa_project", "helpdesk", str(project))
+            hook.start()
     for k, v in ch.items():
         if v is None:
             continue

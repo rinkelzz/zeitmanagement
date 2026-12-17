@@ -13,6 +13,7 @@ from .db import connect, init_db
 from .dsm import write_ui_config
 from .dsm_auth import proxy_info, publish_proxy_files
 from . import scheduler
+from . import assistant_hook
 from . import modules
 from fastapi import Depends
 from .routers import (apikeys, auth, backup, branding, events, portal, projects, public_form, reports, roster, settings as settings_router,
@@ -30,11 +31,13 @@ async def lifespan(app: FastAPI):
         conn.close()
     if settings.scheduler:
         scheduler.start()
+        assistant_hook.start()
     if settings.update_check:
         from . import updates
         updates.check_in_background()  # gleich beim Start, damit die Paketquelle sofort etwas liefert
     yield
     scheduler.stop()
+    assistant_hook.stop()
 
 
 app = FastAPI(
@@ -44,6 +47,8 @@ app = FastAPI(
     root_path=settings.root_path,
     lifespan=lifespan,
 )
+
+app.include_router(assistant_hook.router)
 
 # Echte Absenderadresse hinter dem Reverse Proxy (X-Forwarded-For/-Proto) – aber nur, wenn die Anfrage
 # von der NAS selbst kommt (DSM-Reverse-Proxy, 127.0.0.1) oder von einem in der Verwaltung eingetragenen

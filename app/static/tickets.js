@@ -730,6 +730,12 @@ async function editFormRoutes(pid, row, put) {
 
 function fillHdSettings() {
   const s = HD.settings;
+  $("hdChanna").checked = !!s.channa;
+  $("hdChannaProject").innerHTML = '<option value="">Keine Änderung</option>' + HD.forms.map(f =>
+    `<option value="${f.project_id}">${esc(f.project)} – ${esc(f.customer || "")}</option>`).join("");
+  $("hdChannaProject").value = String(s.channa_project || "");
+  $("hdChannaHost").value = s.channa_host || "";
+  $("hdChannaPin").value = s.channa_pin || "";
   $("hdConfirm").checked = s.mail_confirm; $("hdReply").checked = s.mail_reply; $("hdDone").checked = s.mail_done;
   $("hdNotify").checked = s.notify_new; $("hdFiles").checked = s.attachments; $("hdPortal").checked = s.portal;
   $("hdPortalUrl").textContent = s.portal_url || "erst eine öffentliche Adresse eintragen (Einstellungen)";
@@ -743,6 +749,10 @@ $("hdSave").onclick = async () => {
   try {
     HD.settings = await api("helpdesk/settings", { method: "PATCH", body: {
       mail_confirm: $("hdConfirm").checked, mail_reply: $("hdReply").checked, mail_done: $("hdDone").checked,
+      channa: $("hdChanna").checked,
+      channa_project: Number($("hdChannaProject").value),
+      channa_host: $("hdChannaHost").value.trim(),
+      channa_pin: $("hdChannaPin").value.trim().toLowerCase(),
       notify_new: $("hdNotify").checked, attachments: $("hdFiles").checked, portal: $("hdPortal").checked, form_hint: $("hdHint").value.trim(),
       privacy_url: $("hdPrivacy").value.trim(), retention_months: Number($("hdRetention").value),
       public_url: $("hdPublicUrl").value.trim(), form_embed: $("hdEmbed").checked } });

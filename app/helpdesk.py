@@ -74,8 +74,11 @@ def create_ticket(conn: sqlite3.Connection, *, project_id: int, title: str, body
         conn.execute("UPDATE tickets SET app = ?, meta = ? WHERE id = ?", (app, meta, tid))
     kind = "note" if created_by and not requester_name and not requester_email else "requester"
     if body.strip():
-        conn.execute("INSERT INTO ticket_messages(ticket_id, kind, author_id, author_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        msg = conn.execute("INSERT INTO ticket_messages(ticket_id, kind, author_id, author_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                      (tid, kind, created_by if kind == "note" else None, author_name or requester_name, body.strip(), now))
+        if kind == "requester" and not created_by:
+            from .assistant_hook import enqueue
+            enqueue(conn, project_id, msg.lastrowid, True)
     return conn.execute("SELECT * FROM tickets WHERE id = ?", (tid,)).fetchone()
 
 
@@ -89,6 +92,8 @@ def requester_reply(conn: sqlite3.Connection, t, body: str, author_name: str, vi
         conn.execute("UPDATE tickets SET status = 'open', done_at = NULL WHERE id = ?", (t["id"],))
         system_message(conn, t["id"], f"Antwort {via} – Ticket ist wieder „In Arbeit“" + (" (war erledigt)" if t["status"] == "done" else ""))
     conn.execute("UPDATE tickets SET unread = 1, updated_at = ? WHERE id = ?", (now, t["id"]))
+    from .assistant_hook import enqueue
+    enqueue(conn, t["project_id"], cur.lastrowid, False)
     if notify and mail_ready(conn) and get_setting(conn, "hd_notify_new") == "1":
         notify_staff(conn, _load(conn, t["id"]), "Antwort des Melders", body)
     return cur.lastrowid
@@ -264,11 +269,14 @@ def mail_created(ticket_id: int) -> None:
             return
         nr = number(t["year"], t["seq"])
         if get_setting(conn, "hd_mail_confirm") == "1" and valid_email(t["requester_email"]):
+            from .assistant_hook import automatic, INVITE
+            welcome = ("Ich bin Channa, die KI-Assistentin von Tim Rinkel. " + INVITE + "\n\n"
+                       if automatic(conn, t["project_id"]) else "")
             hello = f"Hallo {t['requester_name']},\n\n" if t["requester_name"] else "Hallo,\n\n"
             _send(conn, t["id"], t["requester_email"], f"{tag(t)} Deine Meldung: {t['title']}",
                   hello + f"deine Meldung ist eingegangen und hat die Nummer {nr}.\n"
                   "Wir kümmern uns darum und melden uns per Mail.\n\n"
-                  f"Betreff: {t['title']}" + _footer(conn, t), "Eingangsbestätigung")
+                  + welcome + f"Betreff: {t['title']}" + _footer(conn, t), "Eingangsbestätigung")
         if get_setting(conn, "hd_notify_new") == "1":
             first = conn.execute("SELECT body FROM ticket_messages WHERE ticket_id = ? AND kind = 'requester' ORDER BY id LIMIT 1",
                                  (t["id"],)).fetchone()
