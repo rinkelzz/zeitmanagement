@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Zeitmanagement – MCP-Erweiterung für Claude Desktop.
+// Zeitmanagement – MCP-Server für lokale stdio-Clients und Claude Desktop.
 //
 // Ab 1.4 ein reiner Durchreicher: Welche Werkzeuge es gibt und was sie tun, liefert das Zeitmanagement selbst
 // (GET /api/v1/mcp/tools, POST /api/v1/mcp/call). Neue Werkzeuge kommen damit über das Paket-Update auf der NAS –
@@ -10,7 +10,7 @@
 //
 // Umgebung (setzt Claude Desktop aus den Einstellungen der Erweiterung):
 //   ZM_URL      Adresse der App, z. B. http://192.168.1.10:8770
-//   ZM_API_KEY  API-Schlüssel (Zeitmanagement → Mein Zugang → Claude-Zugang)
+//   ZM_API_KEY  API-Schlüssel (Zeitmanagement → Mein Zugang → KI-Zugang)
 // Für andere Programme (z. B. Codex/ChatGPT Desktop), die Umgebungsvariablen nicht zuverlässig weitergeben, geht auch:
 //   Argumente   --url=http://… --key=zm_…
 //   Datei       zeitmanagement.json neben dieser Datei: { "url": "http://…", "key": "zm_…" }
@@ -39,7 +39,7 @@ function setting(envName, argName, fileKey) {
   const usable = v => v && String(v).trim() && !/\$\{/.test(String(v));
   if (usable(process.env[envName])) return { value: process.env[envName], from: "Umgebungsvariable " + envName };
   if (usable(fromArgs(argName))) return { value: fromArgs(argName), from: "Argument --" + argName };
-  if (usable(FILE_CFG[fileKey])) return { value: FILE_CFG[fileKey], from: "Datei " + FILE_CFG._file };
+  if (usable(FILE_CFG[fileKey])) return { value: FILE_CFG[fileKey], from: "lokale Konfigurationsdatei" };
   return { value: process.env[envName] || "", from: "nirgends eingetragen" };
 }
 const URL_CFG = setting("ZM_URL", "url", "url");
@@ -58,9 +58,9 @@ const KEY = clean(RAW_KEY).replace(/\s+/g, "");
 // Beschreibung des eingetragenen Schlüssels ohne ihn preiszugeben (für die Fehlersuche)
 function keyInfo() {
   if (!RAW_KEY.trim()) return "kein Schlüssel eingetragen";
-  if (/\$\{/.test(RAW_KEY)) return "Claude Desktop hat den Schlüssel nicht eingesetzt (Platzhalter ${…} statt Schlüssel) – Erweiterung entfernen, neu installieren und den Schlüssel neu eintragen";
-  if (!KEY.startsWith("zm_")) return `der Eintrag beginnt mit „${KEY.slice(0, 3)}…“ statt mit „zm_“ (Länge ${KEY.length}) – bitte nur den Schlüssel aus „Mein Zugang“ einfügen`;
-  return `Schlüssel ${KEY.slice(0, 6)}… (Länge ${KEY.length}${KEY.length === 51 ? ", passt" : ", erwartet 51"})`;
+  if (/\$\{/.test(RAW_KEY)) return "Der MCP-Client hat den Schlüssel nicht eingesetzt (Platzhalter ${…} statt Schlüssel) – Erweiterung entfernen, neu installieren und den Schlüssel neu eintragen";
+  if (!KEY.startsWith("zm_")) return "ungültiges Schlüsselformat";
+  return "Schlüssel hinterlegt";
 }
 const TIMEOUT_MS = 30000;
 
@@ -70,9 +70,9 @@ const FALLBACK_INSTRUCTIONS = "Zeitmanagement (Aufgaben und Helpdesk). Antworten
 class ApiError extends Error {}
 
 async function api(method, path, body, timeout = TIMEOUT_MS) {
-  if (!BASE) throw new ApiError("Keine Adresse eingetragen – in Claude Desktop bei der Erweiterung „Zeitmanagement“ die Adresse der App eintragen (z. B. http://192.168.1.10:8770). In anderen Programmen: Argument --url=… oder Datei zeitmanagement.json neben der Server-Datei.");
+  if (!BASE) throw new ApiError("Keine Adresse eingetragen. ZM_URL, die lokale zeitmanagement.json oder die Einstellungen der Desktop-Erweiterung prüfen.");
   if (!/^https?:\/\//i.test(BASE)) throw new ApiError("Die Adresse muss mit http:// oder https:// beginnen.");
-  if (!KEY) throw new ApiError("Kein API-Schlüssel eingetragen – im Zeitmanagement unter Mein Zugang → Claude-Zugang erzeugen.");
+  if (!KEY) throw new ApiError("Kein API-Schlüssel eingetragen – im Zeitmanagement unter Mein Zugang → KI-Zugang erzeugen.");
   if (!KEY.startsWith("zm_") || /\$\{/.test(RAW_KEY)) throw new ApiError("API-Schlüssel nicht verwendbar: " + keyInfo() + ".");
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeout);
@@ -87,7 +87,7 @@ async function api(method, path, body, timeout = TIMEOUT_MS) {
       signal: ctrl.signal,
     });
   } catch (e) {
-    throw new ApiError(`Zeitmanagement unter ${BASE} nicht erreichbar (${e.name === "AbortError" ? "Zeitüberschreitung" : e.message}). `
+    throw new ApiError(`Zeitmanagement nicht erreichbar (${e.name === "AbortError" ? "Zeitüberschreitung" : "Netzwerkfehler"}). `
       + "Läuft die NAS, stimmen Adresse und Port, und ist der PC im selben Netz?");
   } finally {
     clearTimeout(timer);
@@ -95,7 +95,7 @@ async function api(method, path, body, timeout = TIMEOUT_MS) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const detail = typeof data.detail === "string" ? data.detail : `Fehler ${res.status}`;
-    if (res.status === 401) throw new ApiError(`API-Schlüssel abgelehnt: „${detail}“ – ${keyInfo()}. Prüfen: richtiger Schlüssel aus „Mein Zugang“, nicht widerrufen, und gehört er zu dieser App (${BASE})?`);
+    if (res.status === 401) throw new ApiError(`API-Schlüssel abgelehnt: „${detail}“ – ${keyInfo()}. Prüfen: richtiger Schlüssel aus „Mein Zugang“, nicht widerrufen, und gehört er zu dieser App?`);
     // 1.3 kennt /mcp/… nicht und antwortet mit „nur der Helpdesk erreichbar“
     if (path.startsWith("mcp/") && (res.status === 404 || /nur der Helpdesk erreichbar/.test(detail)))
       throw new ApiError(`Das Zeitmanagement ist zu alt für diese Erweiterung – bitte auf Version ${MIN_APP} oder neuer aktualisieren (Paket-Zentrum).`);
@@ -107,7 +107,7 @@ async function api(method, path, body, timeout = TIMEOUT_MS) {
 // Eigenes Werkzeug der Erweiterung – funktioniert auch, wenn die App nicht erreichbar oder zu alt ist
 const CHECK = {
   name: "verbindung_pruefen",
-  description: "Prüft die Verbindung zum Zeitmanagement: Adresse, Schlüssel, Version, Benutzer und freigegebene Bereiche. Bei Fehlern zuerst aufrufen.",
+  description: "Prüft die Verbindung zum Zeitmanagement: Erreichbarkeit, Anmeldung, Version und freigegebene Bereiche. Bei Fehlern zuerst aufrufen.",
   inputSchema: { type: "object", properties: {} },
   annotations: { readOnlyHint: true },
 };
@@ -116,12 +116,12 @@ async function check() {
   try {
     const d = await api("GET", "mcp/tools", undefined, 10000);
     const scopes = { helpdesk: "Helpdesk", tasks: "Aufgaben" };
-    return [`Verbunden mit ${BASE}.`, `Zeitmanagement ${d.version}, Erweiterung ${VERSION}.`, `Angemeldet als: ${d.user} (${keyInfo()}).`,
+    return [`Verbindung erfolgreich.`, `Zeitmanagement ${d.version}, Erweiterung ${VERSION}.`, `Anmeldung erfolgreich.`,
             `Bereiche: ${(d.scopes || []).map(s => scopes[s] || s).join(", ") || "keine (Modul abgeschaltet?)"}.`,
             `${d.tools.length} Werkzeuge verfügbar: ${d.tools.map(t => t.name).join(", ")}.`, `Heute: ${d.today}.`,
             `Adresse aus: ${URL_CFG.from} · Schlüssel aus: ${KEY_CFG.from}.`].join("\n");
   } catch (e) {
-    return `Keine Verbindung (Erweiterung ${VERSION}, Adresse ${BASE || "–"} aus ${URL_CFG.from}, Schlüssel aus ${KEY_CFG.from}): ` + e.message;
+    return `Keine Verbindung (Erweiterung ${VERSION}, Adresse aus ${URL_CFG.from}, Schlüssel aus ${KEY_CFG.from}): ` + e.message;
   }
 }
 
@@ -133,7 +133,7 @@ async function listTools() {
     cachedInstructions = d.instructions || cachedInstructions;
     return [...d.tools, CHECK];
   } catch (e) {
-    return [CHECK];  // Claude kann so wenigstens den Fehler zeigen
+    return [CHECK];  // Diagnose bleibt auch ohne Verbindung verfügbar
   }
 }
 

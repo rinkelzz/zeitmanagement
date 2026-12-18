@@ -52,7 +52,7 @@ def _free_port() -> int:
 @pytest.mark.skipif(not shutil.which("node"), reason="node nicht installiert")
 def test_end_to_end(tmp_path):
     dsm_auth._fails.clear()
-    with fresh_db(tmp_path, mode="team", company="Rinkel Digital"):
+    with fresh_db(tmp_path, mode="team", company="Beispielbetrieb"):
         c = TestClient(app)
         c.__enter__()
         c.post("/api/v1/auth/login", json={"username": "admin", "password": PW})
@@ -86,7 +86,7 @@ def test_end_to_end(tmp_path):
                     call(9, "aufgabe_anlegen", {"titel": "Theorg-Update", "faellig": "2030-01-04"})]
             env = {**os.environ, "ZM_URL": f"http://127.0.0.1:{port}", "ZM_API_KEY": key}
             proc = subprocess.run(["node", str(ROOT / "mcp" / "server" / "index.js")], input="\n".join(json.dumps(m) for m in msgs) + "\n",
-                                  capture_output=True, text=True, env=env, timeout=30)
+                                  capture_output=True, text=True, encoding="utf-8", env=env, timeout=30)
             out = {m["id"]: m for m in map(json.loads, proc.stdout.splitlines())}
         finally:
             server.should_exit = True
@@ -99,6 +99,7 @@ def test_end_to_end(tmp_path):
         assert "ENTWURF (nicht gesendet)" in text(5) and "Bitte Papier prüfen." in text(5) and "(über Claude)" in text(5)
         assert out[6]["result"]["isError"] and "keine Antworten senden" in text(6)   # Schlüssel ohne Sende-Recht
         assert "Wartet auf Rückmeldung" in text(7)
+        assert "zm_" not in text(8) and "127.0.0.1" not in text(8) and "Administrator" not in text(8)
         assert "Bereiche: Helpdesk, Aufgaben" in text(8) and f"Zeitmanagement {__version__}" in text(8)
         assert "Aufgabe #" in text(9) and "Fr 04.01.2030" in text(9)
         d = c.get(f"/api/v1/tickets/{t['id']}").json()
@@ -113,7 +114,7 @@ def test_unreachable_app_still_lists_check_tool():
             {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "aufgabe_anlegen", "arguments": {"titel": "x"}}}]
     env = {**os.environ, "ZM_URL": f"http://127.0.0.1:{_free_port()}", "ZM_API_KEY": "zm_" + "x" * 48}
     proc = subprocess.run(["node", str(ROOT / "mcp" / "server" / "index.js")], input="\n".join(json.dumps(m) for m in msgs) + "\n",
-                          capture_output=True, text=True, env=env, timeout=60)
+                          capture_output=True, text=True, encoding="utf-8", env=env, timeout=60)
     out = {m["id"]: m for m in map(json.loads, proc.stdout.splitlines())}
     assert "Freigabe" in out[1]["result"]["instructions"]
     assert [t["name"] for t in out[2]["result"]["tools"]] == ["verbindung_pruefen"]

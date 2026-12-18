@@ -1,4 +1,4 @@
-"""API-Schlüssel verwalten (Claude-Zugang): jeder Benutzer seine eigenen, der Chef alle."""
+"""API-Schlüssel verwalten (KI-Zugang): jeder Benutzer seine eigenen, der Chef alle."""
 import sqlite3
 from typing import List, Optional
 
@@ -16,7 +16,7 @@ MAX_KEYS_PER_USER = 10
 
 
 class KeyIn(BaseModel):
-    name: str = Field(..., min_length=1, max_length=60, description="z. B. „Claude auf Tims PC“")
+    name: str = Field(..., min_length=1, max_length=60, description="z. B. „Codex am Arbeitsplatz“")
     can_send: bool = Field(False, description="darf Antworten an Melder senden (sonst nur Entwürfe und Notizen)")
     scopes: List[str] = Field(default_factory=lambda: ["helpdesk"], description="Bereiche: helpdesk, tasks")
 
@@ -48,8 +48,8 @@ def my_keys(user=Depends(current_user), conn: sqlite3.Connection = Depends(get_d
 @router.post("/me/api-keys", status_code=201)
 def create_key(data: KeyIn, user=Depends(current_user), conn: sqlite3.Connection = Depends(get_db)):
     if not apikeys.enabled(conn):
-        raise HTTPException(403, "Der Claude-Zugang ist abgeschaltet – der Chef kann ihn unter Verwaltung → Module → "
-                                 "Claude-Zugang einschalten")
+        raise HTTPException(403, "Der KI-Zugang ist abgeschaltet – der Chef kann ihn unter Verwaltung → Module → "
+                                 "KI-Zugang einschalten")
     n = conn.execute("SELECT COUNT(*) FROM api_keys WHERE user_id = ? AND revoked_at IS NULL", (user["id"],)).fetchone()[0]
     if n >= MAX_KEYS_PER_USER:
         raise HTTPException(400, f"Höchstens {MAX_KEYS_PER_USER} Schlüssel pro Benutzer – bitte einen alten widerrufen")
@@ -103,7 +103,7 @@ def revoke_any_key(key_id: int, admin=Depends(admin_user), conn: sqlite3.Connect
     return _revoke(conn, admin, key_id, own_only=False)
 
 
-# ---------- MCP: Werkzeuge für die Claude-Erweiterung (nur mit API-Schlüssel) ----------
+# ---------- MCP: Werkzeuge für MCP-Clients (nur mit API-Schlüssel) ----------
 
 def _key_only(request: Request) -> dict:
     key = getattr(request.state, "api_key", None)

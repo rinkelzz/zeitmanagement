@@ -42,7 +42,7 @@ def test_explicit_and_followup(case, monkeypatch):
     assert deliver(c, mid).is_success
     assert len(data["mails"]) == 1
     msg = data["mails"][0]
-    assert msg["to"] == "chef@example.de" and "Tim, bitte einschalten" in msg["subject"]
+    assert msg["to"] == "chef@example.de" and "Bitte persönlich übernehmen" in msg["subject"]
     assert "Drucker" not in msg["body"] and "Sabine" not in msg["body"]
     draft = db.execute("SELECT body FROM ticket_messages WHERE kind='draft'").fetchone()[0]
     assert hook.INTRO in draft and "persönlicher Unterstützung" in draft

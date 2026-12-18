@@ -304,14 +304,15 @@
     </section>
 
     <section class="card asec" data-asec="module">
-      <h2>Claude-Zugang</h2>
-      <p class="muted small" style="margin-top:-6px">Mit der Erweiterung „Zeitmanagement“ für Claude Desktop kann Claude Aufgaben eintragen und
-        Tickets bearbeiten. Jeder legt seinen API-Schlüssel selbst unter <i>Mein Zugang</i> an. Ein Schlüssel hat die Rechte seines Benutzers,
-        aber nur für die angehakten Bereiche (Helpdesk und/oder Aufgaben) – Verwaltung, Benutzer und Sicherungen nie. Antworten an Melder
-        sendet er nur, wenn das beim Schlüssel erlaubt ist. Abschalten sperrt alle Schlüssel sofort.
-        Anleitung: <a href="https://github.com/rinkelzz/zeitmanagement/blob/main/mcp/README.md" target="_blank" rel="noopener">mcp/README.md</a></p>
-      <div class="modrow"><span class="ic">🤖</span><div><b>Claude-Zugang erlauben</b><small>Benutzer dürfen API-Schlüssel anlegen</small></div>
-        <label class="switch" title="Claude-Zugang an/aus"><input type="checkbox" id="clAccess"><span></span></label></div>
+      <h2>KI-Zugang (MCP)</h2>
+      <p>ChatGPT/Codex und Claude Desktop können über MCP auf Aufgaben und Helpdesk zugreifen.
+        Pro Programm unter <b>Mein Zugang → KI-Zugang</b> einen eigenen Schlüssel anlegen.
+        Jeder Schlüssel gilt nur für die gewählten Bereiche und die Rechte des jeweiligen Benutzers.</p>
+      <p class="muted small">Ausschalten sperrt alle API-Schlüssel. Automatische Ticketantworten laufen separat unter
+        <b>Verwaltung → Helpdesk</b>. <a href="https://github.com/rinkelzz/zeitmanagement/blob/main/mcp/README.md"
+        target="_blank" rel="noopener noreferrer">Einrichtung und Datenschutz</a></p>
+      <div class="modrow"><span class="ic">🤖</span><div><b>KI-Zugang erlauben</b><small>Benutzer dürfen API-Schlüssel anlegen</small></div>
+        <label class="switch" title="KI-Zugang an/aus"><input type="checkbox" id="clAccess"><span></span></label></div>
       <div id="clKeys" style="margin-top:12px"></div>
       <div class="err" id="clErr"></div>
     </section>
@@ -374,10 +375,18 @@
         <fieldset><legend>Mails an Melder</legend>
           <label class="inline"><input type="checkbox" id="hdConfirm"> Eingangsbestätigung mit Ticketnummer</label>
           <label class="inline"><input type="checkbox" id="hdReply"> Antworten per Mail verschicken</label>
-          <label class="inline"><input type="checkbox" id="hdChanna"> Channa darf in den freigegebenen Projekten automatisch antworten (Kopie an admin)</label>
+          <details id="channaSettings">
+          <summary>Automatische KI-Antworten (Channa) <span id="channaState"></span></summary>
+          <p class="muted small">Unabhängig von den MCP-Schlüsseln. Erfordert einen eingerichteten HTTPS-Dienst auf Port 8766,
+          Mailversand und eine Adresse im Konto admin. Fingerabdruck am Server prüfen und ohne Doppelpunkte eingeben.
+          <a href="https://github.com/rinkelzz/zeitmanagement/blob/main/docs/helpdesk-webhook.md" target="_blank" rel="noopener noreferrer">Einrichtung</a></p>
+          <label class="inline"><input type="checkbox" id="hdChanna"> Channa darf im ausgewählten Projekt automatisch antworten (Kopie an admin)</label>
+          <label>Ansprechperson für die Übergabe (optional)<input id="hdChannaContact" maxlength="50" placeholder="z. B. Alex"></label>
+          <p class="muted small">Der Name erscheint in der Einladung zur persönlichen Hilfe. Zuständig bleibt das Konto admin.</p>
           <label>Channa-Projekt<select id="hdChannaProject"></select></label>
           <label>Channa-Server (private IPv4)<input id="hdChannaHost"></label>
           <label>SHA-256-Fingerabdruck des Zertifikats<input id="hdChannaPin" maxlength="64"></label>
+          </details>
           <label class="inline"><input type="checkbox" id="hdDone"> Mail bei „erledigt“</label>
           <p class="muted small">Betreff mit Kennung, z. B. <code>[#T-2026-0042]</code>. Ohne Mailserver (Verwaltung → Mail) gehen keine Mails raus.</p>
         </fieldset>
@@ -612,10 +621,28 @@
       <div id="snipMine"></div>
     </section>
     <section class="card hidden" id="apiKeyCard">
-      <h2>Claude-Zugang (API-Schlüssel)</h2>
-      <p class="muted small" style="margin-top:-6px">Damit kann Claude (Erweiterung „Zeitmanagement“ in Claude Desktop) Aufgaben für dich eintragen
-        und deine Tickets bearbeiten – Antworten nur als <b>Entwurf</b>, außer du erlaubst das Senden. Der Schlüssel hat deine Rechte, aber nur für
-        die angehakten Bereiche. Er wird nur einmal angezeigt – gut aufbewahren und niemandem geben.</p>
+      <h2>KI-Zugang (API-Schlüssel)</h2>
+      <p>Lege für jedes Programm einen eigenen Schlüssel an. Wähle nur die benötigten Bereiche.
+        Ohne „Darf senden“ bleiben Antworten Entwürfe. Der Schlüssel ist nur einmal sichtbar.</p>
+      <details>
+        <summary>ChatGPT oder Codex einrichten</summary>
+        <ol>
+          <li>In einem Client mit lokalem MCP-Support einen Server vom Typ stdio hinzufügen.</li>
+          <li>Als Befehl <code>node</code> und als Argument den vollständigen Pfad zu <code>zeitmanagement.cjs</code> eintragen.
+            Node.js ab Version 18 ist erforderlich.</li>
+          <li>Die Basisadresse der App als <code>ZM_URL</code> und den Schlüssel als <code>ZM_API_KEY</code> lokal hinterlegen.
+            Alternativ die Datei <code>zeitmanagement.json</code> neben das Skript legen.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>Claude Desktop einrichten</summary>
+        <p>Installiere die Erweiterung <code>zeitmanagement-…mcpb</code> und trage in deren Einstellungen
+          die Basisadresse der App und einen eigenen Schlüssel ein.</p>
+      </details>
+      <p class="muted small">Verwende die Adresse der App ohne <code>/api/v1</code> und ohne DSM-Anmeldelink.
+        Starte den MCP-Server neu und rufe <code>verbindung_pruefen</code> auf.
+        Gib Schlüssel nie im Chat ein. Das KI-Programm kann abgerufene Inhalte an seinen Anbieter übertragen.
+        <a href="https://github.com/rinkelzz/zeitmanagement/blob/main/mcp/README.md" target="_blank" rel="noopener noreferrer">Schritt für Schritt</a></p>
       <div id="apiKeyBox"></div>
       <div class="err" id="apiKeyErr"></div>
     </section>

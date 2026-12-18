@@ -269,8 +269,8 @@ def mail_created(ticket_id: int) -> None:
             return
         nr = number(t["year"], t["seq"])
         if get_setting(conn, "hd_mail_confirm") == "1" and valid_email(t["requester_email"]):
-            from .assistant_hook import automatic, INVITE
-            welcome = ("Ich bin Channa, die KI-Assistentin von Tim Rinkel. " + INVITE + "\n\n"
+            from .assistant_hook import automatic, invitation
+            welcome = ("Ich bin Channa, die KI-Assistentin des Helpdesks. " + invitation(conn) + "\n\n"
                        if automatic(conn, t["project_id"]) else "")
             hello = f"Hallo {t['requester_name']},\n\n" if t["requester_name"] else "Hallo,\n\n"
             _send(conn, t["id"], t["requester_email"], f"{tag(t)} Deine Meldung: {t['title']}",

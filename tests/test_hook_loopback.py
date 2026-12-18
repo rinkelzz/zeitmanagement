@@ -28,10 +28,10 @@ def test_loopback(hd, tmp_path, monkeypatch):
             hook.start()
             assert report(hd["c"], hd["token"], body="Bitte Tim informieren").is_success
             for _ in range(100):
-                if any("Tim, bitte einschalten" in m["subject"] for m in hd["mails"]):
+                if any("Bitte persönlich übernehmen" in m["subject"] for m in hd["mails"]):
                     break
                 time.sleep(.05)
-            alerts = [m for m in hd["mails"] if "Tim, bitte einschalten" in m["subject"]]
+            alerts = [m for m in hd["mails"] if "Bitte persönlich übernehmen" in m["subject"]]
             assert len(alerts) == 1 and alerts[0]["to"] == "chef@example.de"
         finally:
             hook.stop()

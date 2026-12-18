@@ -38,6 +38,7 @@ def main() -> Path:
                 z.writestr(name, server)
             else:
                 z.write(MCP / name, name)
+    (out.parent / "zeitmanagement.cjs").write_bytes(server.encode("utf-8"))
     print(out)
     return out
 

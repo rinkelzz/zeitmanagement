@@ -4,9 +4,9 @@
   "display_name": "Zeitmanagement",
   "version": "1.3.0",
   "description": "Aufgaben eintragen und Helpdesk-Tickets bearbeiten im Zeitmanagement (Synology) – Antworten erst nach Freigabe.",
-  "long_description": "Verbindet Claude mit deinem Zeitmanagement auf der Synology NAS. Claude kann Aufgaben eintragen, auflisten, ändern und abhaken sowie Helpdesk-Tickets lesen, Antworten als Entwurf anlegen, Notizen schreiben und Status setzen. Antworten gehen erst nach deiner Freigabe an den Melder. Die Werkzeuge liefert die App selbst – neue kommen mit dem Paket-Update, ohne die Erweiterung neu zu installieren. Benötigt Zeitmanagement ab 1.4.0 und einen API-Schlüssel (Mein Zugang → Claude-Zugang).",
+  "long_description": "Verbindet einen MCP-Client mit Zeitmanagement auf der Synology NAS. Der Client kann Aufgaben eintragen, auflisten, ändern und abhaken sowie Helpdesk-Tickets lesen, Antworten als Entwurf anlegen, Notizen schreiben und Status setzen. Mit Senderecht kann der Client Antworten versenden. Prüfe Entwürfe vor der Freigabe. Die Werkzeuge liefert die App selbst – neue kommen mit dem Paket-Update, ohne die Erweiterung neu zu installieren. Benötigt Zeitmanagement ab 1.4.0 und einen API-Schlüssel (Mein Zugang → KI-Zugang).",
   "author": {
-    "name": "Rinkel Digital",
+    "name": "Zeitmanagement",
     "url": "https://github.com/rinkelzz"
   },
   "repository": {
@@ -48,7 +48,7 @@
     "api_key": {
       "type": "string",
       "title": "API-Schlüssel",
-      "description": "Im Zeitmanagement unter Mein Zugang → Claude-Zugang erzeugen (beginnt mit zm_)",
+      "description": "Im Zeitmanagement unter Mein Zugang → KI-Zugang erzeugen (beginnt mit zm_)",
       "sensitive": true,
       "required": true
     }

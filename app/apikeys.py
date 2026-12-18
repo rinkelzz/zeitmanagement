@@ -1,4 +1,4 @@
-"""API-Schlüssel – Zugang für Programme wie Claude (MCP-Erweiterung) ohne Passwort.
+"""API-Schlüssel – Zugang für MCP-Programme (MCP-Erweiterung) ohne Passwort.
 
 - Ein Schlüssel gehört einem Benutzer und handelt mit genau dessen Rechten (Chef sieht alles, Mitarbeiter ihre Projekte).
 - Er gilt nur für seine Bereiche (ab 1.4): „helpdesk“ (Tickets lesen, Entwürfe/Notizen, Status, Kategorien,
@@ -6,7 +6,7 @@
   Sicherungen, Einstellungen usw. antworten immer mit 403. Ein Bereich gilt nur, solange sein Modul eingeschaltet ist.
 - Antworten an Melder senden darf er nur mit „can_send“. Sonst bleibt es bei Entwürfen, die ein Mensch freigibt.
 - Gespeichert wird nur der SHA-256-Hash; der Schlüssel selbst wird beim Anlegen genau einmal angezeigt.
-- Der Chef schaltet die Funktion unter Verwaltung → Module → Claude-Zugang ein (Standard: aus).
+- Der Chef schaltet die Funktion unter Verwaltung → Module → KI-Zugang ein (Standard: aus).
 - Die MCP-Erweiterung holt ihre Werkzeuge über /api/v1/mcp/tools und ruft sie über /api/v1/mcp/call auf (siehe mcp_tools.py).
 """
 import hashlib
@@ -96,7 +96,7 @@ def user_from_key(conn: sqlite3.Connection, request: Request, token: str) -> sql
     if not row or row["revoked_at"] or not row["active"]:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "API-Schlüssel ungültig oder widerrufen")
     if not enabled(conn):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Der Claude-Zugang ist abgeschaltet (Verwaltung → Module → Claude-Zugang)")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Der KI-Zugang ist abgeschaltet (Verwaltung → Module → KI-Zugang)")
     scopes = parse_scopes(row["key_scopes"])
     active = active_scopes(conn, scopes)
     method, path = request.method, _path(request)

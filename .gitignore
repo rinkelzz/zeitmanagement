@@ -5,3 +5,11 @@ data/
 dist/
 .venv/
 venv*/
+
+# Lokale MCP- und Helpdesk-Konfiguration
+zeitmanagement.json
+helpdesk-hook.json
+channa-ca.pem
+.env
+.env.local
+*.key
