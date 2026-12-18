@@ -86,9 +86,10 @@ def known_projects(conn, email: str) -> List[Dict]:
     dom = email.rsplit("@", 1)[-1]
     rows = conn.execute(
         "SELECT DISTINCT p.id, p.name, c.name AS customer FROM projects p LEFT JOIN customers c ON c.id = p.customer_id "
-        "WHERE p.kind = 'project' AND p.archived = 0 AND (p.id IN (SELECT project_id FROM tickets WHERE requester_email = ?) "
-        "OR p.id IN (SELECT project_id FROM ticket_senders WHERE pattern IN (?, ?))) ORDER BY c.name, p.name",
-        (email, email, dom)).fetchall()
+        "WHERE p.kind = 'project' AND p.archived = 0 AND (p.id IN (SELECT project_id FROM website_contacts WHERE email=?) "
+        "OR (p.id NOT IN (SELECT project_id FROM websites) AND (p.id IN (SELECT project_id FROM tickets WHERE requester_email = ?) "
+        "OR p.id IN (SELECT project_id FROM ticket_senders WHERE pattern IN (?, ?))))) ORDER BY c.name, p.name",
+        (email, email, email, dom)).fetchall()
     return [dict(r) for r in rows]
 
 

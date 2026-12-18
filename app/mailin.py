@@ -312,6 +312,11 @@ def process(conn: sqlite3.Connection, raw: bytes, send: bool = True) -> Dict:
         return {"action": "inbox", "inbox_id": iid}
 
     t = _thread_ticket(conn, p)
+    pid = project_for_sender(conn, p.from_email)
+    if conn.execute("SELECT 1 FROM websites WHERE project_id IN (?,?)", (pid, t["project_id"] if t else None)).fetchone():
+        iid = _to_inbox(conn, p, "Webseitenauftrag nur mit bestätigter Anmeldung im Portal")
+        _seen(conn, p.message_id, "inbox", inbox_id=iid)
+        return {"action": "inbox", "inbox_id": iid}
     if t and may_reply(conn, t, p.from_email):
         body = strip_quote(p.body) or "(ohne Text)"
         mid = hd.requester_reply(conn, t, body, p.from_name or p.from_email, "per Mail", notify=send)
@@ -322,7 +327,6 @@ def process(conn: sqlite3.Connection, raw: bytes, send: bool = True) -> Dict:
         _seen(conn, p.message_id, "reply", ticket_id=t["id"])
         return {"action": "reply", "ticket_id": t["id"]}
 
-    pid = project_for_sender(conn, p.from_email)
     reason = ""
     if pid is not None:
         since = to_utc_str(now_utc() - timedelta(hours=1))

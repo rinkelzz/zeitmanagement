@@ -85,12 +85,32 @@
     $("listErr").textContent = "";
     show("vList");
     try {
+      $("webReviews").replaceChildren();
       const list = await call("tickets");
       $("lList").innerHTML = list.length ? list.map(t => `<a class="pticket" href="#t${t.id}" data-open="${t.id}">
         <div><b>${esc(t.title)}</b><div class="meta"><span class="tnr">${esc(t.number)}</span><span>${esc(t.project)}</span><span>aktualisiert ${fmtDT(t.updated_at)}</span></div></div>
         <span class="st ${t.status}">${STATUS[t.status]}</span></a>`).join("") :
         '<div class="emptylist">Noch keine Tickets.</div>';
       document.querySelectorAll("[data-open]").forEach(a => a.onclick = (ev) => { ev.preventDefault(); openTicket(+a.dataset.open); });
+      for (const v of await call("websites")) {
+        const card = document.createElement("section");
+        card.innerHTML = `<h3>Webseitenvorschau · Auftrag ${v.ticket_id}</h3>
+          <p>${esc(v.changes)}</p><a target="_blank" rel="noopener noreferrer" href="${esc(v.url)}">Vorschau öffnen</a>
+          <p>Version ${esc(v.sha.slice(0, 12))}</p>`;
+        if (v.approve) {
+          const btn = document.createElement("button");
+          btn.textContent = "Diese Version freigeben";
+          btn.onclick = async () => {
+            if (!confirm("Geprüfte Vorschau zur Veröffentlichung freigeben? Die abschließende Prüfung erfolgt durch den Administrator.")) return;
+            try {
+              await call("websites/" + v.ticket_id + "/approve", {method:"POST", json:{sha:v.sha,revision:v.revision}});
+              card.textContent = "Freigabe erfasst. Die Veröffentlichung steht noch aus.";
+            } catch (e) { $("listErr").textContent = e.message; }
+          };
+          card.append(btn);
+        }
+        $("webReviews").append(card);
+      }
     } catch (e) { $("listErr").textContent = e.message; }
   }
 

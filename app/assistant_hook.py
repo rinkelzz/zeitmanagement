@@ -61,6 +61,8 @@ def config():
 
 
 def enqueue(conn, project, message, first):
+    if conn.execute("SELECT 1 FROM websites WHERE project_id=?", (project,)).fetchone():
+        return
     if project in config()["projects"] and modules.enabled(conn, "helpdesk"):
         conn.execute("INSERT OR IGNORE INTO helpdesk_events(message_id,first_message) VALUES (?,?)",
                      (message, int(first)))
@@ -173,7 +175,8 @@ def process(conn, mid):
         return
     cfg = config()
     tid = row["tid"]
-    if row["project_id"] not in cfg["projects"] or not modules.enabled(conn, "helpdesk") or row["status"] == "done":
+    if (row["project_id"] not in cfg["projects"] or not modules.enabled(conn, "helpdesk") or row["status"] == "done"
+            or conn.execute("SELECT 1 FROM websites WHERE project_id=?", (row["project_id"],)).fetchone()):
         conn.execute("DELETE FROM helpdesk_events WHERE message_id=?", (mid,))
         return
     if cfg.get("auto_reply") is True:
