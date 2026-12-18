@@ -41,7 +41,7 @@ class SettingsIn(BaseModel):
     reminders_enabled: Optional[bool] = Field(None, description="Tägliche Erinnerungs-Mail an alle mit E-Mail-Adresse")
     reminder_hour: Optional[int] = Field(None, ge=0, le=23, description="ab dieser Stunde wird verschickt")
     modules: Optional[Dict[str, bool]] = Field(None, description="Module an/aus: tasks, times, calendar, roster, helpdesk")
-    claude_access: Optional[bool] = Field(None, description="Claude-Zugang: Benutzer dürfen API-Schlüssel anlegen")
+    claude_access: Optional[bool] = Field(None, description="KI-Zugang: Benutzer dürfen API-Schlüssel anlegen")
 
 
 ADMIN_ONLY = ("smtp_", "dsm_url", "public_url_env", "trusted_proxies")

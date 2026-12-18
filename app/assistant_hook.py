@@ -22,12 +22,24 @@ _wake = threading.Event()
 _stop = threading.Event()
 _thread = None
 _log = logging.getLogger(__name__)
-INTRO = "ich bin Channa, die KI-Assistentin von Tim Rinkel bei Rinkel Digital."
+INTRO = "ich bin Channa, die KI-Assistentin des Helpdesks."
 ASK = "Bei welchem Arbeitsschritt tritt das Problem auf und was siehst du dann auf dem Bildschirm?"
-HANDOVER = "Bitte Tim persönlich einschalten"
+HANDOVER = "Bitte persönlich übernehmen"
 UNCLEAR = "Rückfrage oder persönliche Prüfung erforderlich"
-INVITE = ('Du kannst jederzeit Tim persönlich dazuholen. Antworte dazu auf diese E-Mail '
-          'oder schreibe im Ticket „Bitte Tim einschalten“.')
+INVITE = ('Du kannst jederzeit persönliche Unterstützung anfordern. Antworte dazu auf diese E-Mail '
+          'oder schreibe im Ticket „Bitte persönlich übernehmen“.')
+
+
+def contact(conn):
+    return hd.get_setting(conn, "hd_channa_contact").strip()
+
+
+def invitation(conn):
+    name = contact(conn)
+    if not name:
+        return INVITE
+    return (f'Du kannst jederzeit {name} persönlich dazuholen. Antworte dazu auf diese E-Mail '
+            f'oder schreibe im Ticket „Bitte {name} einschalten“.')
 
 
 def automatic(conn, project):
@@ -114,7 +126,7 @@ def assess(row, model, webhook=None):
         if re.search(r"\btim\b", sentence) and re.search(
                 r"\b(?:bitte|inform\w*|einschalt\w*|bescheid|ruf\w*|übernehm\w*|weiterleit\w*|melden|kontakt\w*)\b", sentence):
             if not re.search(r"\b(?:nicht|kein\w*)\s+(?:an\s+)?(?:tim|inform\w*|einschalt\w*|bescheid|kontakt\w*)\b", sentence):
-                return HANDOVER, "Danke für den Hinweis. Ich habe deinen Wunsch nach persönlicher Unterstützung durch Tim aufgenommen."
+                return HANDOVER, "Danke für den Hinweis. Ich habe deinen Wunsch nach persönlicher Unterstützung aufgenommen."
     if webhook is not None:
         if not isinstance(webhook, dict) or len(text) > 6000:
             return UNCLEAR, ASK
@@ -122,7 +134,7 @@ def assess(row, model, webhook=None):
             answer = ask_n8n(webhook, text)
             status, body = answer["status"], answer["text"].strip()
             if status == "tim":
-                return HANDOVER, "Ich habe deinen Wunsch nach persönlicher Unterstützung durch Tim aufgenommen."
+                return HANDOVER, "Ich habe deinen Wunsch nach persönlicher Unterstützung aufgenommen."
             if status in ("klar", "unklar") and 0 < len(body) <= 1500:
                 return (UNCLEAR if status == "unklar" else ""), body
         except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
@@ -145,7 +157,7 @@ def assess(row, model, webhook=None):
             answer = json.loads(result["message"]["content"])
             status, body = answer["status"], answer["text"].strip()
             if status == "tim":
-                return HANDOVER, "Danke für deine Nachricht. Tim soll sich persönlich darum kümmern."
+                return HANDOVER, "Danke für deine Nachricht. Ich habe um persönliche Unterstützung gebeten."
             if status in ("klar", "unklar") and 0 < len(body) <= 1500 and len(text) <= 6000:
                 return (UNCLEAR if status == "unklar" else ""), body
         except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
@@ -173,9 +185,13 @@ def process(conn, mid):
         return
     reason = row["reason"]
     if not reason:
-        reason, body = assess(row, cfg.get("model"), cfg.get("n8n"))
+        from .channa import handover
+        if handover(row["body"], contact(conn)):
+            reason, body = HANDOVER, "Ich habe deinen Wunsch nach persönlicher Unterstützung aufgenommen."
+        else:
+            reason, body = assess(row, cfg.get("model"), cfg.get("n8n"))
     if not row["reason"] and row["first_message"]:
-        draft = INTRO + "\n\n" + body + "\n\n" + INVITE + "\n\nBitte sende keine Patientendaten oder Zugangsdaten."
+        draft = INTRO + "\n\n" + body + "\n\n" + invitation(conn) + "\n\nBitte sende keine Patientendaten oder Zugangsdaten."
         conn.execute("""INSERT INTO ticket_messages(ticket_id,kind,author_name,body,created_at)
             SELECT id,'draft','Channa',?,? FROM tickets WHERE id=? AND status!='done' AND project_id=?
             AND NOT EXISTS (SELECT 1 FROM ticket_messages WHERE ticket_id=? AND
@@ -188,13 +204,13 @@ def process(conn, mid):
         try:
             if not admin or not hd.valid_email(admin["email"] or "") or not hd.mail_ready(conn):
                 raise hd.MailError("Admin-Adresse oder SMTP fehlt")
-            hd.send_mail(conn, admin["email"], f"[{nr}] Tim, bitte einschalten",
-                         f"Hallo Tim,\n\n{reason}.\nBitte öffne im Zeitmanagement das Ticket {nr} und übernimm die weitere Klärung.",
+            hd.send_mail(conn, admin["email"], f"[{nr}] Bitte persönlich übernehmen",
+                         f"Hallo,\n\n{reason}.\nBitte öffne im Zeitmanagement das Ticket {nr} und übernimm die weitere Klärung.",
                          headers={"Auto-Submitted": "auto-generated"})
         except hd.MailError:
             if row["attempts"] < 2:
                 raise
-            hd.system_message(conn, tid, "Channa: Tim bitte einschalten. Admin-Mail fehlgeschlagen. SMTP und Admin-Adresse prüfen.")
+            hd.system_message(conn, tid, "Channa: Bitte persönlich übernehmen. Admin-Mail fehlgeschlagen. SMTP und Admin-Adresse prüfen.")
         else:
             hd.system_message(conn, tid, f"Channa: {reason}. Hinweis an SMTP übergeben.")
     conn.execute("DELETE FROM helpdesk_events WHERE message_id=?", (mid,))

@@ -594,7 +594,7 @@ DEFAULT_SETTINGS = {
     "hd_public_url": "",         # öffentliche Melder-Adresse (nur Formular + Portal), z. B. https://support.example.de
     "hd_form_embed": "0",        # Meldeformular darf in fremde Seiten eingebettet werden (iframe, z. B. Hilfe-Seite einer App)
     "hd_retention_months": "12",  # erledigte Tickets nach so vielen Monaten löschen, 0 = nie
-    "hd_api": "0",               # API-Schlüssel (Claude-Zugang) erlaubt – ab 1.4 für alle Bereiche, nicht nur Helpdesk
+    "hd_api": "0",               # API-Schlüssel (KI-Zugang) erlaubt – ab 1.4 für alle Bereiche, nicht nur Helpdesk
     # Helpdesk: Meldungen per E-Mail-Postfach (IMAP)
     "imap_enabled": "0",
     "imap_host": "",

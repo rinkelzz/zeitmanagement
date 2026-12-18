@@ -2,7 +2,7 @@
 
 ## Optionaler Automatikbetrieb ab 1.6.0
 
-Vor dem Upgrade die Datenbank sichern. Unter Verwaltung → Helpdesk genau ein aktives Projekt,
+Vor dem Upgrade die Datenbank sichern. Unter Verwaltung → Helpdesk → Automatische KI-Antworten optional einen Namen für die persönliche Übergabe und genau ein aktives Projekt,
 die private IPv4-Adresse des Channa-Dienstes und den separat geprüften SHA-256-Fingerabdruck
 des TLS-Zertifikats (64 Hex-Zeichen, ohne Doppelpunkte) eintragen. Im Profil des aktiven
 Kontos admin die Mailadresse prüfen. Antworten per Mail und die Channa-Freigabe aktivieren.
@@ -17,7 +17,7 @@ Die externe Textgenerierung erhält ausgewählte Handbuchauszüge. Die Antwort m
 text und source liefern. Ohne klare Antwort erhält der Administrator die Übergabe.
 Jede automatische Antwort wird zuerst als Entwurf gespeichert und dem Administrator vor dem
 Kundenversand per SMTP übermittelt. Eine SMTP-Annahme garantiert keine Zustellung.
-Eine manuelle Antwort oder Übergabe an Tim unterbricht die Automatik im Ticket.
+Eine manuelle Antwort oder persönliche Übergabe unterbricht die Automatik im Ticket.
 Durch Deaktivieren des Schalters stoppt die Automatik. Der API-Schlüssel bleibt unabhängig.
 
 Die folgenden manuellen Einstellungen betreffen den separaten Entwurfsmodus.
@@ -36,7 +36,7 @@ Die App aktualisiert das Datenbankschema auf Version 15. Ältere App-Versionen b
 ```
 
 4. Paket neu starten. Der Zeitplaner muss laufen und der App-Port über 127.0.0.1 erreichbar sein. Es ist keine zusätzliche Portfreigabe erforderlich.
-5. Mit Testdaten „Bitte Tim informieren“ melden. Im Ticket einen Entwurf von Channa und einen internen SMTP-Vermerk prüfen. Im Admin-Postfach muss zusätzlich zum normalen Hinweis die Mail „[T-…] Tim, bitte einschalten“ eintreffen. Danach eine Antwort über das Portal testen. Es darf keine zweite Vorstellung entstehen.
+5. Mit Testdaten „Bitte persönlich übernehmen“ melden. Im Ticket einen Entwurf von Channa und einen internen SMTP-Vermerk prüfen. Im Admin-Postfach muss zusätzlich zum normalen Hinweis die Mail „[T-…] Bitte persönlich übernehmen“ eintreffen. Danach eine Antwort über das Portal testen. Es darf keine zweite Vorstellung entstehen.
 6. Zum Abschalten die Projektliste leeren und neu starten.
 
 ## Optionales lokales Sprachmodell

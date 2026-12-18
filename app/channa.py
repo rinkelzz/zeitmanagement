@@ -4,15 +4,22 @@ import http.client
 
 from . import assistant_hook as hook, helpdesk as hd
 
-PAUSE = "Channa pausiert. Tim übernimmt dieses Ticket."
-TIM = "Danke für deinen Hinweis. Ich habe Tim um persönliche Unterstützung gebeten."
-CHECK = "Ich habe deine Frage zur persönlichen Prüfung an Tim weitergegeben."
+PAUSE = "Channa pausiert. Persönliche Bearbeitung angefordert."
+PAUSE_PATTERN = "Channa pausiert.%"
+TIM = "Danke für deinen Hinweis. Ich habe um persönliche Unterstützung gebeten."
+CHECK = "Ich habe deine Frage zur persönlichen Prüfung weitergegeben."
+
+
 def current(text):
-    return re.split(r"(?im)^(?:>|von:|from:|am .+ schrieb|--\s*$|du kannst jederzeit tim)", text)[0].lower()
+    return re.split(r"(?im)^(?:>|von:|from:|am .+ schrieb|--\s*$|du kannst jederzeit .*?persönlich)", text)[0].lower()
 
 
-def handover(text):
+def handover(text, name=""):
     for line in re.split(r"[.!?\n]", current(text)):
+        if name and re.search(r"(?<!\w)" + re.escape(name.lower()) + r"(?!\w)", line) and re.search(
+                r"einschalt|informier|übernehm|sprech|kontakt|dazuhol|bitte|weiterleit|übergeb", line) and not re.search(
+                r"\b(?:nicht|kein\w*)\b", line):
+            return True
         if re.search(r"\b(?:nicht|kein\w*)\s+(?:an\s+)?tim\b|\btim\s+(?:bitte\s+)?nicht\b", line):
             continue
         if re.search(r"\btim\b|\b(?:menschen?|menschlichen?|rückruf|zurückrufen|weiterleiten|eskalieren)\b", line):
@@ -60,35 +67,35 @@ def respond(db, row, cfg):
     def changed():
         return db.execute("""SELECT 1 FROM ticket_messages WHERE ticket_id=? AND
             ((kind='requester' AND id>?) OR (kind='reply' AND (via!='channa' OR id>?))
-             OR (kind='system' AND body=?) OR (kind='draft' AND via!=?))""",
-                          (tid, mid, mid, PAUSE, "channa:" + str(mid))).fetchone()
+             OR (kind='system' AND body LIKE ?) OR (kind='draft' AND via!=?))""",
+                          (tid, mid, mid, PAUSE_PATTERN, "channa:" + str(mid))).fetchone()
 
     mark = "channa:" + str(mid)
     pending = db.execute("SELECT * FROM ticket_messages WHERE ticket_id=? AND via=? AND kind='draft'",
                          (tid, mark)).fetchone()
     if changed():
         # A manual draft or a newer message must never suppress a personal request.
-        if handover(row["body"]) and not db.execute(
-                "SELECT 1 FROM ticket_messages WHERE ticket_id=? AND kind='system' AND body=?", (tid, PAUSE)).fetchone():
+        if handover(row["body"], hook.contact(db)) and not db.execute(
+                "SELECT 1 FROM ticket_messages WHERE ticket_id=? AND kind='system' AND body LIKE ?", (tid, PAUSE_PATTERN)).fetchone():
             notify(db, row, hook.HANDOVER, True)
             hd.system_message(db, tid, PAUSE)
         finish()
         return
     if not pending:
         question = (row["title"] + "\n" if row["first_message"] else "") + row["body"]
-        answer, pause = decide(question, cfg.get("n8n"))
+        answer, pause = (TIM, True) if handover(question, hook.contact(db)) else decide(question, cfg.get("n8n"))
         t = hd.load(db, tid)
         if not t or t["status"] == "done" or t["project_id"] != row["project_id"] or changed() or not hook.automatic(db, t["project_id"]):
             finish()
             return
         intro = hook.INTRO + "\n\n" if row["first_message"] else ""
-        footer = "" if pause else "\n\n" + hook.INVITE
+        footer = "" if pause else "\n\n" + hook.invitation(db)
         body = intro + answer + footer + "\n\nBitte sende keine Patientendaten oder Zugangsdaten."
         db.execute("""INSERT INTO ticket_messages(ticket_id,kind,author_name,body,created_at,via)
                       VALUES (?,'draft','Channa',?,?,?)""", (tid, body, hd.now_utc_str(), mark))
         pending = db.execute("SELECT * FROM ticket_messages WHERE ticket_id=? AND via=?", (tid, mark)).fetchone()
     body = pending["body"]
-    pause = CHECK in body or TIM in body
+    pause = CHECK in body or TIM in body or "zur persönlichen Prüfung an " in body or "um persönliche Unterstützung gebeten." in body
     t = hd.load(db, tid)
     if not hd.valid_email(t["requester_email"]) or hd.get_setting(db, "hd_mail_reply") != "1":
         notify(db, row, "Kein Kundenversand möglich. Entwurf:\n\n" + body, True)
@@ -123,7 +130,7 @@ def respond(db, row, cfg):
 def notify(db, row, body, pause):
     admin = db.execute("SELECT email FROM users WHERE username='admin' AND is_admin=1 AND active=1").fetchone()
     nr = hd.number(row["year"], row["seq"])
-    subject = "Tim, bitte übernehmen" if pause else "Channa – Antwortkopie"
+    subject = "Bitte persönlich übernehmen" if pause else "Channa – Antwortkopie"
     try:
         if not admin or not hd.valid_email(admin[0] or "") or not hd.mail_ready(db):
             raise hd.MailError("Admin-Adresse oder SMTP fehlt")

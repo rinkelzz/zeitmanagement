@@ -1,4 +1,4 @@
-// Claude-Zugang: API-Schlüssel unter „Mein Zugang“ und Schalter + Übersicht unter Verwaltung → Module
+// KI-Zugang: API-Schlüssel unter „Mein Zugang“ und Schalter + Übersicht unter Verwaltung → Module
 "use strict";
 
 const CL_SCOPES = { helpdesk: "Helpdesk", tasks: "Aufgaben" };
@@ -31,13 +31,13 @@ async function loadMyApiKeys() {
   try { d = await api("me/api-keys"); } catch (e) { $("apiKeyErr").textContent = e.message; return; }
   const box = $("apiKeyBox");
   if (!d.enabled) {
-    box.innerHTML = `<p class="muted small">${isAdmin() || !isTeam() ? "Noch abgeschaltet – einschalten unter Verwaltung → Module → Claude-Zugang."
+    box.innerHTML = `<p class="muted small">${isAdmin() || !isTeam() ? "Noch abgeschaltet – einschalten unter Verwaltung → Module → KI-Zugang."
       : "Noch abgeschaltet – bitte den Chef fragen."}</p>${d.keys.length ? clRows(d.keys, false) : ""}`;
   } else {
     const scopeBoxes = Object.keys(CL_SCOPES).filter(clScopeAvailable).map(s =>
       `<label class="inline"><input type="checkbox" data-newscope value="${s}" checked> ${CL_SCOPES[s]}</label>`).join("");
     box.innerHTML = clRows(d.keys, false) + `<div class="row" style="margin-top:10px;align-items:flex-end;flex-wrap:wrap">
-      <label>Name <input id="akName" maxlength="60" placeholder="z. B. Claude auf meinem PC" value="Claude"></label>
+      <label>Name <input id="akName" maxlength="60" placeholder="z. B. Codex oder Claude Desktop"></label>
       ${scopeBoxes}
       ${modOn("helpdesk") ? '<label class="inline"><input type="checkbox" id="akSend"> darf Antworten senden (sonst nur Entwürfe)</label>' : ""}
       <button id="akNew">Schlüssel erzeugen</button></div><div id="akShow"></div>`;
@@ -45,14 +45,13 @@ async function loadMyApiKeys() {
       $("apiKeyErr").textContent = "";
       const scopes = $$("#apiKeyBox [data-newscope]").filter(x => x.checked).map(x => x.value);
       try {
-        const k = await api("me/api-keys", { method: "POST", body: { name: $("akName").value.trim() || "Claude", scopes,
+        const k = await api("me/api-keys", { method: "POST", body: { name: $("akName").value.trim() || "MCP", scopes,
           can_send: !!($("akSend") && $("akSend").checked) } });
         await loadMyApiKeys();
         $("akShow").innerHTML = `<div class="okbox" style="margin-top:10px"><b>Dein neuer Schlüssel – nur jetzt sichtbar:</b>
           <div class="row" style="margin-top:6px"><input id="akKey" readonly value="${esc(k.key)}" style="flex:1;font-family:monospace">
           <button id="akCopy">Kopieren</button></div>
-          <p class="muted small">In Claude Desktop bei der Erweiterung „Zeitmanagement“ eintragen, zusammen mit der Adresse dieser App
-          (${esc(location.origin)}).</p></div>`;
+          <p class="muted small">Jetzt im gewählten MCP-Programm zusammen mit der Basisadresse der App hinterlegen. Nicht im Chat einfügen.</p></div>`;
         $("akCopy").onclick = () => { $("akKey").select(); navigator.clipboard?.writeText(k.key); $("akCopy").textContent = "Kopiert ✓"; };
       } catch (e) { $("apiKeyErr").textContent = e.message; }
     };
@@ -67,7 +66,7 @@ async function loadMyApiKeys() {
   });
   $$("#apiKeyBox [data-ksend]").forEach(cb => cb.onchange = () => patch(cb.dataset.ksend, { can_send: cb.checked }));
   $$("#apiKeyBox [data-krev]").forEach(b => b.onclick = async () => {
-    if (!confirm("Schlüssel widerrufen? Claude kann damit sofort nicht mehr zugreifen.")) return;
+    if (!confirm("Schlüssel widerrufen? Der Zugriff mit diesem Schlüssel endet sofort.")) return;
     try { await api("me/api-keys/" + b.dataset.krev, { method: "DELETE" }); await loadMyApiKeys(); }
     catch (e) { $("apiKeyErr").textContent = e.message; }
   });
@@ -81,7 +80,7 @@ async function loadClaudeAdmin() {
     $("clErr").textContent = "";
     try {
       state.settings = await api("settings", { method: "PATCH", body: { claude_access: cb.checked } });
-      okMsg($("clErr"), cb.checked ? "Claude-Zugang eingeschaltet." : "Claude-Zugang abgeschaltet – alle Schlüssel sind gesperrt.");
+      okMsg($("clErr"), cb.checked ? "KI-Zugang eingeschaltet." : "KI-Zugang abgeschaltet – alle Schlüssel sind gesperrt.");
       loadClaudeAdmin();
     } catch (e) { cb.checked = !cb.checked; $("clErr").textContent = e.message; }
   };
@@ -89,7 +88,7 @@ async function loadClaudeAdmin() {
     const d = await api("api-keys");
     $("clKeys").innerHTML = d.keys.length ? '<p class="small" style="margin-bottom:4px"><b>Aktive Schlüssel</b></p>' + clRows(d.keys, true) : "";
     $$("#clKeys [data-krev]").forEach(b => b.onclick = async () => {
-      if (!confirm("Schlüssel widerrufen? Claude kann damit sofort nicht mehr zugreifen.")) return;
+      if (!confirm("Schlüssel widerrufen? Der Zugriff mit diesem Schlüssel endet sofort.")) return;
       try { await api("api-keys/" + b.dataset.krev, { method: "DELETE" }); loadClaudeAdmin(); }
       catch (e) { $("clErr").textContent = e.message; }
     });

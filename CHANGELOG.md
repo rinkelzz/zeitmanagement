@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.6.2]
+
+- Gemeinsamer KI-Zugang und getrennte Einrichtungshilfen für ChatGPT/Codex und Claude Desktop.
+- Der lokale Build erzeugt zusätzlich zur Desktop-Erweiterung ein eigenständiges CJS-Skript.
+- Verbindungsdiagnose ohne Benutzernamen, Serveradresse, Dateipfad und Schlüsselpräfix.
+- Neutrale Begrüßung und lokal konfigurierbare Ansprechperson im Helpdesk. Bestehende API-Schlüssel bleiben gültig.
+
+## [1.6.1]
+
+- Handbuchsuche über Wortfingerabdrücke und persönliche Übergabe bei Unsicherheit.
+
+## [1.6.0]
+
+- Optionale projektbezogene Helpdesk-Automatik mit separatem Dienst und Admin-Kopie. Datenbankschema 15.
+
 ## [1.5.2] – 2026-12-14
 
 ### Geändert

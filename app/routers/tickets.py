@@ -505,7 +505,7 @@ HD_KEYS = ("hd_mail_confirm", "hd_mail_reply", "hd_mail_done", "hd_notify_new", 
 
 
 def hd_settings(conn) -> dict:
-    from ..assistant_hook import config
+    from ..assistant_hook import config, contact
     hook = config()
     out = {k[3:]: get_setting(conn, k) == "1" for k in HD_KEYS}
     out.update({"form_hint": get_setting(conn, "hd_form_hint"), "privacy_url": get_setting(conn, "hd_privacy_url"),
@@ -513,6 +513,7 @@ def hd_settings(conn) -> dict:
                 "public_url": get_setting(conn, "hd_public_url")})
     base = portal.base_url(conn)
     out["portal_url"] = f"{base}/portal" if base else None
+    out["channa_contact"] = contact(conn)
     if hook.get("managed") is True:
         out["channa_project"] = hook["projects"][0]
         out["channa_host"] = hook["n8n"]["url"].split("/")[2].split(":")[0]
@@ -522,6 +523,7 @@ def hd_settings(conn) -> dict:
 
 class HdSettingsIn(BaseModel):
     channa: Optional[bool] = None
+    channa_contact: Optional[str] = Field(None, max_length=50, pattern=r"^[^\r\n]*$")
     channa_project: Optional[int] = None
     channa_host: Optional[str] = None
     channa_pin: Optional[str] = None
@@ -536,7 +538,7 @@ class HdSettingsIn(BaseModel):
     retention_months: Optional[int] = Field(None, ge=0, le=120, description="0 = nie löschen")
     form_embed: Optional[bool] = Field(None, description="Meldeformular darf in fremde Seiten eingebettet werden (iframe)")
     public_url: Optional[str] = Field(None, max_length=200, description="Öffentliche Melder-Adresse, z. B. https://support.example.de – leer = aus")
-    api: Optional[bool] = Field(None, description="Claude-Zugang: Benutzer dürfen API-Schlüssel für den Helpdesk anlegen")
+    api: Optional[bool] = Field(None, description="KI-Zugang: Benutzer dürfen API-Schlüssel für den Helpdesk anlegen")
 
 
 @router.get("/helpdesk/settings")

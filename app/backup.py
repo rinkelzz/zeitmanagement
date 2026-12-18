@@ -73,7 +73,7 @@ def _strip_secrets(db: sqlite3.Connection) -> None:
     # Browser-Sitzungen gehören nicht in eine Sicherung (nach dem Wiederherstellen bleibt man trotzdem angemeldet)
     db.execute("DELETE FROM sessions")
     db.execute("DELETE FROM portal_sessions")
-    # API-Schlüssel (Claude-Zugang) sind Zugangsdaten → nicht in die Sicherung, beim Wiederherstellen bleiben die aktuellen
+    # API-Schlüssel (KI-Zugang) sind Zugangsdaten → nicht in die Sicherung, beim Wiederherstellen bleiben die aktuellen
     db.execute("DELETE FROM api_keys")
     db.commit()
     db.execute("VACUUM")

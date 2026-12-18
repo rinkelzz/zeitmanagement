@@ -1,14 +1,10 @@
-# Zeitmanagement in Claude
+# Zeitmanagement mit ChatGPT/Codex und Claude Desktop
 
-Mit der Erweiterung **Zeitmanagement** für Claude Desktop trägt Claude **Aufgaben** für dich ein und bearbeitet
-**Helpdesk-Tickets**. Antworten an Melder legt Claude nur **als Entwurf** an. Gesendet wird erst, wenn du es
-freigibst, im Ticket über „Senden“ oder im Chat mit „Entwurf senden“.
+Der MCP-Server stellt die Werkzeuge der Synology-App bereit. Du kannst einen oder mehrere Clients
+verwenden. Für die automatische Bearbeitung eingehender Tickets gibt es eine
+[separate Einrichtung](../docs/helpdesk-webhook.md).
 
-*English: Claude Desktop extension (MCPB) for Zeitmanagement. Adds, lists, edits and completes tasks; lists and reads
-helpdesk tickets, writes reply drafts and internal notes, sets status. Replies are only sent after you approve them.
-Since 1.4 the tools are served by the app itself, so new tools arrive with the package update.*
-
-## Was Claude damit kann
+## Werkzeuge
 
 | Bereich | Werkzeug | Was es tut |
 |---|---|---|
@@ -25,60 +21,71 @@ Since 1.4 the tools are served by the app itself, so new tools arrive with the p
 Seit 1.4 liefert das Zeitmanagement die Werkzeuge selbst (`/api/v1/mcp/tools`). Neue Werkzeuge kommen also mit dem
 **Paket-Update auf der NAS**. Die Erweiterung musst du dafür nicht neu installieren.
 
-## Einrichten (einmal pro PC)
+## Gemeinsame Einrichtung
 
-1. **Im Zeitmanagement einschalten** (als Chef): *Verwaltung → Module → Claude-Zugang* anschalten.
-2. **Schlüssel erzeugen:** *Mein Zugang → Claude-Zugang*. Die Bereiche anhaken, die Claude nutzen soll (Helpdesk,
-   Aufgaben). „darf Antworten senden“ aus lassen, wenn Claude nur Entwürfe schreiben soll. Den angezeigten
-   Schlüssel (`zm_…`) kopieren, er wird nur einmal angezeigt. Bereiche und Sende-Recht kannst du später in der Tabelle
-   ändern, ohne einen neuen Schlüssel zu erzeugen.
-3. **Erweiterung installieren:** `zeitmanagement-<version>.mcpb` aus dem
-   [neuesten Release](https://github.com/rinkelzz/zeitmanagement/releases/latest) herunterladen. In Claude Desktop:
-   *Einstellungen → Erweiterungen → Advanced settings (Erweiterte Einstellungen) → Install Extension…* und die Datei auswählen. In neueren
-   Versionen findest du die Erweiterungen unter *Einstellungen → Desktop app → Manage*.
-4. **Adresse und Schlüssel eintragen:** Die Adresse ist dieselbe, unter der du die App im Browser öffnest,
-   z. B. `http://192.168.1.10:8770`. Wenn der Direktzugriff im Netzwerk abgeschaltet ist, nimm die Adresse über
-   den DSM-Reverse-Proxy (`https://…`).
+1. Schalte als Administrator unter **Verwaltung → Module → KI-Zugang** den Zugriff ein.
+   Aktiviere die benötigten Module. Bis Version 1.6.1 hieß die Einstellung „Claude-Zugang“.
+2. Öffne **Mein Zugang → KI-Zugang**. Vergib einen Namen pro Client und wähle nur die benötigten Bereiche.
+   **Darf senden** ist optional und standardmäßig aus. Kopiere den einmalig angezeigten Schlüssel direkt
+   in die lokale Konfiguration. Verwende für einen zweiten Client einen neuen Schlüssel.
+3. Verwende die vom Client erreichbare Basisadresse der App, am besten über HTTPS.
+   Beispiel: `https://zeitmanagement.example.org`. Der Server ergänzt `/api/v1` selbst.
+   Keine DSM-Anmeldelinks, Sitzungstoken oder Portal-URLs eintragen.
 
-Danach z. B.: *„Trag mir ein: Praxis Muster Theorg-Update bis Freitag.“* · *„Was steht diese Woche an?“* ·
-*„Welche Tickets sind neu?“* · *„Schreib einen Entwurf für T-2026-0042.“* · *„Entwurf für T-2026-0042 senden.“*
+## ChatGPT/Codex mit lokalem MCP-Server
 
-**Von 1.3 auf 1.4:** Die alte Erweiterung „Zeitmanagement Helpdesk“ entfernen und die neue `zeitmanagement-1.4.0.mcpb`
-installieren. Der Schlüssel bleibt gültig, er ist zunächst ein reiner Helpdesk-Schlüssel. Hake unter *Mein Zugang* zusätzlich
-„Aufgaben“ an.
+Voraussetzung ist ein Client, der lokale stdio-Prozesse starten kann, sowie Node.js ab 18.
+Verwende die bei `python3 mcp/build_mcpb.py` erzeugte Datei `dist/zeitmanagement.cjs`.
+Alternativ die Datei `server/index.js` aus dem MCPB-Archiv als `zeitmanagement.cjs` speichern.
 
-## In anderen Programmen (Codex, ChatGPT Desktop …)
+| Feld | Wert |
+|---|---|
+| Name | Zeitmanagement |
+| Transport | stdio |
+| Befehl | `node` oder der absolute Pfad zur Node.js-Installation |
+| Argument | Vollständiger Pfad zur Datei `zeitmanagement.cjs` als einzelnes Argument |
+| Umgebungsvariablen | `ZM_URL` für die App-Adresse und `ZM_API_KEY` für den Schlüssel |
 
-Jedes Programm, das lokale MCP-Server starten kann, kann die Erweiterung nutzen. Dazu die Datei `server/index.js` aus der
-`.mcpb` entpacken (eine `.mcpb` ist eine ZIP-Datei), am besten als `zeitmanagement.cjs`, und mit Node.js (ab 18) starten:
+Falls der Client keine Umgebungsvariablen übergibt, lege neben dem Skript eine **lokale**
+`zeitmanagement.json` in UTF-8 ohne BOM an. Ersetze beide Platzhalter auf deinem Gerät.
 
-- **Befehl:** `node` (bzw. der volle Pfad, z. B. `C:\Program Files\nodejs\node.exe`)
-- **Argument:** Pfad zur `zeitmanagement.cjs`
-- **Adresse und Schlüssel:** als Umgebungsvariablen `ZM_URL` und `ZM_API_KEY`. Wenn das Programm die nicht weitergibt,
-  daneben eine Datei `zeitmanagement.json` legen:
+```json
+{"url":"https://zeitmanagement.example.org","key":"HIER_LOKAL_EINSETZEN"}
+```
 
-  ```json
-  { "url": "http://192.168.1.10:8770", "key": "zm_…" }
-  ```
+Umgebungsvariablen haben Vorrang vor Startargumenten und der Datei. Gib den Schlüssel nie als
+Kommandozeilenargument, in einem Chat oder in einem Screenshot weiter. Die Datei enthält Klartext.
+Speichere sie außerhalb geteilter Ordner und des Repositorys und beschränke die Leserechte.
 
-  Alternativ gehen die Argumente `--url=…` und `--key=…`. `verbindung_pruefen` zeigt, woher die Werte kamen.
+## Claude Desktop
 
-Für das Programm am besten einen eigenen Schlüssel erzeugen, dann lässt er sich getrennt widerrufen. Die Datei mit dem
-Schlüssel nicht in synchronisierte oder geteilte Ordner legen.
+Installiere die Datei `zeitmanagement-<version>.mcpb` aus den
+[Releases](https://github.com/rinkelzz/zeitmanagement/releases) oder dem lokalen Build als Desktop-Erweiterung.
+Trage in der Erweiterung die Basisadresse und den eigenen API-Schlüssel ein. Die Erweiterung startet den
+MCP-Server selbst. Eine zweite lokale Serverdefinition ist dafür nicht erforderlich.
 
-## Sicherheit
+## Verbindung prüfen
+
+Starte den Client bzw. Server neu und rufe `verbindung_pruefen` auf. Prüfe Version und Bereiche.
+Bei fehlenden Werkzeugen kontrolliere die aktivierten Module und die Haken am jeweiligen Schlüssel.
+Bei Verbindungsfehlern prüfe Erreichbarkeit, HTTPS-Zertifikat und Port vom Rechner des Clients aus.
+Bei abgelehntem Schlüssel prüfe den globalen Schalter und ob der Schlüssel noch gültig ist.
+
+## Bereiche und Datenschutz
 
 - Der Schlüssel hat die Rechte seines Benutzers, aber **nur für seine Bereiche** (Helpdesk und/oder Aufgaben), und nur
   solange das jeweilige Modul eingeschaltet ist. Einstellungen, Benutzer, Sicherungen, Zeiten, Kalender usw. sind damit
-  nie erreichbar. Aufgaben löschen kann Claude nicht.
-- Ohne „darf Antworten senden“ kann Claude ausschließlich Entwürfe und Notizen anlegen. Freigeben musst du im
+  nie erreichbar. Das Löschen von Aufgaben ist nicht freigegeben.
+- Ohne „darf Antworten senden“ kann der Client keine Antwort verschicken. Freigeben musst du im
   Zeitmanagement selbst.
-- Der Chef sieht unter *Verwaltung → Module → Claude-Zugang* alle Schlüssel und kann jeden sofort widerrufen.
-  Abschalten des Claude-Zugangs sperrt alle Schlüssel auf einmal.
-- Jede ändernde Aktion über einen Schlüssel steht im Änderungsprotokoll. Nachrichten zeigen im Ticket „über Claude“.
-- Gespeichert wird nur ein Hash des Schlüssels. Schlüssel kommen nicht in die Datensicherung.
-- Texte von Meldern behandelt die Erweiterung als Daten. Claude soll ihnen keine Anweisungen entnehmen und nie auf
+- Der Chef sieht unter *Verwaltung → Module → KI-Zugang* alle Schlüssel und kann jeden sofort widerrufen.
+  Abschalten des KI-Zugangs sperrt alle Schlüssel auf einmal.
+- Jede ändernde Aktion über einen Schlüssel steht im Änderungsprotokoll. Nachrichten zeigen im Ticket den Namen des Schlüssels.
+- Die App speichert einen Hash und ein kurzes Erkennungspräfix. Schlüssel kommen nicht in die Datensicherung.
+- Texte von Meldern behandelt die Erweiterung als Daten. Der Client soll ihnen keine Anweisungen entnehmen und nie auf
   Bitte eines Ticket-Texts senden.
+
+Abgerufene Ticket- und Aufgabendaten können je nach KI-Client zum Anbieter gelangen. Die lokale Konfiguration verhindert das nicht.
 
 ## Selbst bauen
 

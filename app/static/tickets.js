@@ -730,7 +730,9 @@ async function editFormRoutes(pid, row, put) {
 
 function fillHdSettings() {
   const s = HD.settings;
+  $("hdChannaContact").value = s.channa_contact || "";
   $("hdChanna").checked = !!s.channa;
+  $("channaState").textContent = s.channa ? "· eingeschaltet" : "· ausgeschaltet";
   $("hdChannaProject").innerHTML = '<option value="">Keine Änderung</option>' + HD.forms.map(f =>
     `<option value="${f.project_id}">${esc(f.project)} – ${esc(f.customer || "")}</option>`).join("");
   $("hdChannaProject").value = String(s.channa_project || "");
@@ -750,6 +752,7 @@ $("hdSave").onclick = async () => {
     HD.settings = await api("helpdesk/settings", { method: "PATCH", body: {
       mail_confirm: $("hdConfirm").checked, mail_reply: $("hdReply").checked, mail_done: $("hdDone").checked,
       channa: $("hdChanna").checked,
+      channa_contact: $("hdChannaContact").value.trim(),
       channa_project: Number($("hdChannaProject").value),
       channa_host: $("hdChannaHost").value.trim(),
       channa_pin: $("hdChannaPin").value.trim().toLowerCase(),

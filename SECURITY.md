@@ -25,7 +25,7 @@ Unterstützt wird jeweils die neueste Version unter [Releases](https://github.co
   die Login-Sperre greift dann nur noch pro Benutzername.
 - **Keine Zugangsdaten in Sicherungen:** Das SMTP-Passwort (und ab 1.3 die API-Schlüssel) wird vor dem Sichern entfernt (inklusive
   `VACUUM`, damit es auch nicht in freien Seiten der Datei steht).
-- **API-Schlüssel (Claude-Zugang, ab 1.3):** standardmäßig aus, der Chef schaltet sie frei (ab 1.4 unter Verwaltung →
+- **API-Schlüssel (KI-Zugang, ab 1.3):** standardmäßig aus, der Chef schaltet sie frei (ab 1.4 unter Verwaltung →
   Module). Ein Schlüssel hat 288 Bit Zufall, gespeichert wird nur sein SHA-256-Hash. Er handelt mit den Rechten seines
   Benutzers, aber nur auf einer festen Liste von Endpunkten seiner Bereiche (Helpdesk: Tickets lesen, Entwürfe/Notizen,
   Status; Aufgaben: lesen, anlegen, ändern, erledigen, nicht löschen) und nur bei eingeschaltetem Modul. Alles andere gibt 403. Antworten an Melder

@@ -310,29 +310,33 @@ auch für neue Meldungen im Melder-Portal.
 
 ![Bereiche eines Formulars mit Ziel-Projekten](docs/screenshots/formular-bereiche.png)
 
-### Claude-Anbindung (ab 1.3, Aufgaben ab 1.4)
+### KI-Zugang für ChatGPT/Codex und Claude Desktop
 
-Mit der Erweiterung **Zeitmanagement** für Claude Desktop trägt Claude Aufgaben für dich ein („Trag mir ein: Theorg-Update
-bei Praxis Muster bis Freitag“), zeigt, was ansteht, hakt ab und bearbeitet Tickets. Antworten an Melder schreibt Claude **als Entwurf**.
-Ein Entwurf geht nicht an den Melder, sondern steht im Ticket mit den Knöpfen *Senden*, *Senden + Erledigt*, *Bearbeiten* und
-*Verwerfen*. In der Ticketliste zeigt „✎ Entwurf“, wo etwas auf Freigabe wartet.
+Zeitmanagement stellt Aufgaben und Helpdesk über MCP bereit. Du kannst beide Programme parallel verwenden.
+Für jedes Programm empfiehlt sich ein eigener Schlüssel. So kannst du einen Zugang unabhängig vom anderen sperren.
 
-1. Chef: *Verwaltung → Module → Claude-Zugang* einschalten.
-2. Jeder für sich: *Mein Zugang → Claude-Zugang → Schlüssel erzeugen* und die Bereiche (Helpdesk, Aufgaben) anhaken. Der
-   Schlüssel hat die eigenen Rechte, aber nur für diese Bereiche. Antworten senden darf er nur, wenn das angehakt ist.
-3. `zeitmanagement-<version>.mcpb` aus dem Release in Claude Desktop installieren und Adresse und Schlüssel eintragen.
+1. Aktiviere unter **Verwaltung → Module** den KI-Zugang und die benötigten Module.
+2. Erzeuge unter **Mein Zugang → KI-Zugang** einen Schlüssel. Wähle Helpdesk, Aufgaben oder beides.
+   Lass **Darf senden** für reine Entwürfe ausgeschaltet.
+3. Richte deinen Client nach der [MCP-Anleitung](mcp/README.md) ein und rufe `verbindung_pruefen` auf.
 
-Die Werkzeuge liefert die App selbst, neue kommen also mit dem Paket-Update. Einzelheiten: [mcp/README.md](mcp/README.md).
-
-**Antworten aus deinem Wissen:** Die zweite Erweiterung **Obsidian-Wissen** (`obsidian-wissen-<version>.mcpb`, ebenfalls im
-Release) gibt Claude Lesezugriff auf ausgewählte Ordner deines Obsidian-Vaults, Notizen und PDFs. So entstehen Antwort-Entwürfe
-aus deinen eigenen Anleitungen, und gelöste Probleme landen nach Freigabe als neue Notiz wieder in Obsidian. Anleitung und
-Vorlage für ein Claude-Projekt „Helpdesk“: [mcp-obsidian/README.md](mcp-obsidian/README.md).
-
-| | |
+| Anwendung | Einrichtung |
 |---|---|
-| ![Entwurf von Claude im Ticket](docs/screenshots/claude-entwurf.png) | ![Claude-Zugang unter Mein Zugang](docs/screenshots/claude-zugang.png) |
-| ![Claude-Zugang in der Verwaltung](docs/screenshots/claude-verwaltung.png) | |
+| ChatGPT/Codex mit lokaler MCP-Unterstützung | Node.js startet `zeitmanagement.cjs` über stdio. Adresse und Schlüssel bleiben in der lokalen Konfiguration. |
+| Claude Desktop | Installiere die Zeitmanagement-Erweiterung aus der `.mcpb`-Datei und trage dort Adresse und Schlüssel ein. |
+
+Bestehende API-Schlüssel und Rechte bleiben beim Update erhalten. Ein Schlüssel für den Helpdesk
+gilt im Rahmen der Benutzerrechte und ist keine Freigabe für ein einzelnes Kundenprojekt.
+Der jeweilige KI-Client kann abgerufene Inhalte an seinen Anbieter übertragen. Prüfe deshalb, welche Daten er verarbeiten darf.
+
+### Automatische Helpdesk-Antworten
+
+**Verwaltung → Helpdesk → Automatische KI-Antworten** steuert die projektspezifische Automatik.
+Sie benötigt einen separaten HTTPS-Dienst, eine Mailkonfiguration und ein aktives Admin-Konto mit E-Mail-Adresse.
+Trage den gewünschten Namen für persönliche Hilfe vor Ort unter **Ansprechperson** ein. Ohne Namen bleibt die Einladung allgemein. Die Wahl des MCP-Clients ändert diesen Dienst nicht. Die Automatik lässt sich unabhängig vom MCP-Zugang abschalten.
+Siehe [Einrichtung, Übergabe und Datenschutz](docs/helpdesk-webhook.md).
+
+Optional kann die separate [Obsidian-Erweiterung für Claude Desktop](mcp-obsidian/README.md) ausgewählte lokale Notizen und PDFs lesen.
 
 ## Module
 
@@ -360,6 +364,7 @@ aus** und muss einmal eingeschaltet werden.
 | **1.3** ✅ | **Claude-Anbindung:** API-Schlüssel nur für den Helpdesk, Antwort-Entwürfe mit Freigabe, Erweiterung für Claude Desktop (`.mcpb`) |
 | **1.4** ✅ | **Aufgaben über Claude:** Schlüssel mit Bereichen (Helpdesk, Aufgaben), Werkzeuge kommen von der App – Updates ohne neue Erweiterung |
 | **1.5** ✅ | **Bereiche pro Formular:** eigene Kategorien je Formular, Pflichtauswahl, jede Kategorie in ihr eigenes Projekt |
+| **1.6** | Projektbezogene Helpdesk-Automatik und gemeinsamer KI-Zugang für lokale MCP-Clients und Claude Desktop |
 
 ## Installation auf der Synology
 
@@ -485,9 +490,9 @@ for DSM users. The user interface is German.
   project, unknown senders go to an inbox), replies with the ticket number land in the ticket. Since 0.9 a requester
   portal with passwordless email login, “my tickets”, replies, “resolved/still broken” and a per-ticket status link in
   every email. 1.0 adds ticket categories, canned replies with placeholders, helpdesk metrics (response/resolution
-  time) and a ticket report as PDF. 1.3 adds a Claude Desktop extension (MCPB): per-user API keys limited to the helpdesk,
-  reply drafts that are only sent after a human approves them, see [mcp/README.md](mcp/README.md). 1.4 lets Claude add,
-  list and complete tasks; keys get scopes (helpdesk, tasks) and the tools are served by the app itself. Every module (tasks, time tracking, calendar, shift planning, helpdesk) can be switched off.
+  time) and a ticket report as PDF. Local MCP clients including Codex and Claude Desktop use per-user keys
+  with separate permissions for tasks, helpdesk and sending replies. See [MCP setup](mcp/README.md).
+  Project-specific automatic replies are configured separately. Every module (tasks, time tracking, calendar, shift planning, helpdesk) can be switched off.
 
 Install: download the `.spk` from [Releases](https://github.com/rinkelzz/zeitmanagement/releases) →
 Package Center → Manual Install. Security notes: [SECURITY.md](SECURITY.md). License: MIT.

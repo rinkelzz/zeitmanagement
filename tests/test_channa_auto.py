@@ -78,3 +78,15 @@ def test_manual_topics(question, monkeypatch):
     monkeypatch.setattr(hook, "ask_n8n", lookup)
     assert channa.decide(question, {"url":"test"}) == (channa.CHECK, True)
     assert len(answers) == 1
+
+
+def test_contact_name_is_local(case, monkeypatch):
+    data, db = case
+    from app import channa
+    assert not hook.contact(db)
+    res = data["c"].patch("/api/v1/helpdesk/settings", json={"channa_contact": "Alex"})
+    assert res.json()["channa_contact"] == "Alex"
+    assert "Bitte Alex einschalten" in hook.invitation(db)
+    assert channa.handover("Bitte Alex einschalten", hook.contact(db))
+    assert not channa.handover("Wie geht das?\n" + hook.invitation(db), hook.contact(db))
+    assert not channa.handover("Bitte Alex nicht einschalten", hook.contact(db))
