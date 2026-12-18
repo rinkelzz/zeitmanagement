@@ -498,3 +498,39 @@ Install: download the `.spk` from [Releases](https://github.com/rinkelzz/zeitman
 Package Center → Manual Install. Security notes: [SECURITY.md](SECURITY.md). License: MIT.
 
 Like it? [Buy me a coffee ☕](https://buymeacoffee.com/lapalutschi)
+
+## Webseitenservice im Helpdesk · Pilot ab 1.7.0
+
+Der Pilot protokolliert Webseitenwünsche und Freigaben. Er enthält **keinen Live-Upload**.
+Das bisherige Channa-Projekt und der Webseitenservice benötigen getrennte Projekte.
+
+1. Im Helpdesk das Melder-Portal mit HTTPS und Mailversand einrichten. Ein eigenes Projekt mit Formular anlegen.
+2. Unter **Einstellungen → Webseitenservice** das Projekt wählen und GitHub als `organisation/repository`
+   sowie getrennte Live- und Vorschau-Domains ohne Protokoll eintragen. Zuordnungen sind nach dem ersten Auftrag fest.
+3. Pro Zeile eine vollständige Mailadresse angeben. Im zweiten Feld die Teilmenge mit Freigaberecht eintragen.
+   Beide Felder leeren sperrt den Zugang. Der öffentliche Formularweg ist für das Projekt gesperrt.
+   Eingehende Projektmails bleiben zur Prüfung im Posteingang. Für Aufträge ist die Portal-Anmeldung über den Mail-Link erforderlich.
+4. Eine geprüfte Vorschau mit PR-Nummer, 40-stelliger Commit-ID und Änderungstext hinterlegen.
+   Die manuelle Variante setzt voraus, dass GitHub Actions die Seite unter
+   `https://<Vorschau-Domain>/vorschau/pr-<Nummer>/<Commit-ID>/` bereitgestellt hat.
+   Der Administrator prüft die URL und den Commit selbst. Das Portal legt keine Webseite an.
+5. Die Kundschaft prüft im Portal unter der Ticketübersicht die Vorschau. Die Freigabe gilt nur für diesen Stand.
+   Eine neue Melderantwort oder eine weitere Vorschau macht die Freigabe ungültig.
+   Die Verwaltung erfasst abschließend die Adminfreigabe. Die Veröffentlichung steht dann noch aus.
+
+### Getrennter Testcontainer
+
+`tools/webpilot.py` ist ein einmaliger Durchlauf für die feste, fiktive Musterseite in einem privaten
+Repository namens `channa-web-test`. Er verarbeitet ausschließlich die Meldung „Öffnungszeit bis 18 Uhr“
+(mögliche Stunden 10 bis 22). Sonstige Texte verbleiben im Ticket für die manuelle Bearbeitung.
+Der Container erhält nur Auftragsnummer, Revision, PR-Nummer, Stunde und Repository. Er führt keinen Projektcode aus.
+Er verwendet https://api.github.com, Branch `main`, einen eigenen Branch pro Auftrag und den Workflow
+`preview.yml`. Der Workflow muss ein Artefakt namens `vorschau-pr-<Nummer>-<Commit-ID>` liefern.
+Das private Testpaket ist nur mit GitHub-Zugriff lesbar und kann ablaufen.
+
+Für einen regelmäßigen Aufruf als eigener Dienstbenutzer die Variablen `WEB_REPO`, `WEB_PROJECT` (Projekt-ID)
+und `WEB_API` (HTTPS-Basisadresse der Anwendung) setzen. Über systemd LoadCredential die Dateien
+`github` (auf das Testrepo begrenzt, Contents und Pull Requests schreiben, Actions lesen)
+und `website` (einmaliger Projektschlüssel aus „Testcontainer verbinden“) bereitstellen.
+`WEB_CHECK=1` prüft nur den GitHub-Zugriff. Keine Schlüssel ins Repository schreiben.
+Eine Verbindung lässt sich in den Einstellungen sperren. Der Testdienst kann keine Freigaben erteilen.

@@ -266,6 +266,8 @@ def update(ticket_id: int, data: TicketUpdate, background: BackgroundTasks, requ
     nr = hd.number(row["year"], row["seq"])
     now = now_utc_str()
     if ch.get("project_id") is not None and data.project_id != row["project_id"]:
+        if conn.execute("SELECT 1 FROM website_jobs WHERE ticket_id=?", (ticket_id,)).fetchone():
+            raise HTTPException(409, "Webseitenaufträge sind fest an ihr Projekt gebunden")
         p = _check_project(conn, user, data.project_id)
         conn.execute("UPDATE tickets SET project_id = ? WHERE id = ?", (data.project_id, ticket_id))
         conn.execute("UPDATE time_entries SET project_id = ? WHERE ticket_id = ? AND billed_at IS NULL", (data.project_id, ticket_id))
@@ -565,6 +567,8 @@ def update_hd_settings(data: HdSettingsIn, admin=Depends(admin_user), conn: sqli
         if not re.fullmatch("[0-9a-f]{64}", pin) or not conn.execute(
                 "SELECT 1 FROM projects WHERE id=? AND kind='project' AND archived=0", (project,)).fetchone():
             raise HTTPException(400, "Projekt oder Zertifikat ungültig")
+        if conn.execute("SELECT 1 FROM websites WHERE project_id=?", (project,)).fetchone():
+            raise HTTPException(409, "Webseitenprojekte sind vom automatischen Antwortdienst getrennt")
         path = hook.settings.data_dir / "helpdesk-hook.json"
         if path.exists() and not hook.config().get("managed"):
             raise HTTPException(409, "Vorhandene manuelle Konfiguration bleibt erhalten.")

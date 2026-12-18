@@ -135,6 +135,8 @@ def submit(token: str, data: ReportIn, request: Request, background: BackgroundT
     note_failure(form_key)
     with_files = get_setting(conn, "hd_attachments") == "1"
     app, meta = _system(data.system)
+    if conn.execute("SELECT 1 FROM websites WHERE project_id IN (?,?)", (project_id, f["project_id"])).fetchone():
+        raise HTTPException(403, "Bitte für Webseitenaufträge im Portal anmelden")
     t = hd.create_ticket(conn, project_id=project_id, title=data.title.strip(), body=data.body, priority=1 if data.urgent else 3,
                          source="app" if app else "form", app=app, meta=meta, requester_name=data.name.strip(), requester_email=email, requester_phone=data.phone.strip(),
                          assignee_id=f["assignee_id"], with_upload_key=with_files, category_id=category_id)

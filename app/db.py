@@ -528,6 +528,20 @@ def _m15_helpdesk_events(conn):
 
 
 # Version → Schritt. Nur anhängen, nie ändern!
+def _m16_websites(conn):
+    conn.execute("CREATE TABLE websites(project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE, "
+                 "repo TEXT NOT NULL UNIQUE COLLATE NOCASE, preview TEXT NOT NULL, domain TEXT NOT NULL, worker_hash TEXT)")
+    conn.execute("CREATE TABLE website_contacts(project_id INTEGER REFERENCES websites(project_id) ON DELETE CASCADE, "
+                 "email TEXT NOT NULL, approve INTEGER NOT NULL, PRIMARY KEY(project_id,email))")
+    conn.execute("CREATE TABLE website_jobs(ticket_id INTEGER PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE, "
+                 "project_id INTEGER NOT NULL REFERENCES websites(project_id), requester TEXT NOT NULL, "
+                 "state TEXT NOT NULL DEFAULT 'requested', pr INTEGER, sha TEXT, changes TEXT, approved_by TEXT, "
+                 "revision INTEGER NOT NULL DEFAULT 0, artifact TEXT, UNIQUE(project_id,pr))")
+    conn.execute("CREATE TRIGGER website_revision AFTER INSERT ON ticket_messages WHEN NEW.kind='requester' "
+                 "BEGIN UPDATE website_jobs SET state='revision', revision=revision+1, approved_by=NULL "
+                 "WHERE ticket_id=NEW.ticket_id; END")
+
+
 MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     1: _m1_basis,
     2: _m2_aufgaben,
@@ -544,6 +558,7 @@ MIGRATIONS: Dict[int, Callable[[sqlite3.Connection], None]] = {
     13: _m13_api_scopes,
     14: _m14_form_categories,
     15: _m15_helpdesk_events,
+    16: _m16_websites,
 }
 SCHEMA_VERSION = max(MIGRATIONS)
 
