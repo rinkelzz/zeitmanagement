@@ -81,6 +81,11 @@ def _ticket(conn, a: Actor, ticket_id: int):
     if (not t or (a.ticket_id is not None and a.ticket_id != ticket_id)
             or not t["requester_email"] or t["requester_email"].lower() != a.email.lower()):
         raise HTTPException(404, "Ticket nicht gefunden")
+    if conn.execute("SELECT 1 FROM websites WHERE project_id=?", (t["project_id"],)).fetchone():
+        _session_only(a)
+        if not conn.execute("SELECT 1 FROM website_contacts WHERE project_id=? AND email=?",
+                            (t["project_id"], a.email.lower())).fetchone():
+            raise HTTPException(403, "Kein Zugriff auf diese Webseite")
     return t
 
 
@@ -179,7 +184,9 @@ def my_tickets(a: Actor = Depends(actor), conn: sqlite3.Connection = Depends(get
     rows = conn.execute("SELECT t.*, p.name AS project, c.name AS customer FROM tickets t JOIN projects p ON p.id = t.project_id "
                         "LEFT JOIN customers c ON c.id = p.customer_id WHERE t.requester_email = ? "
                         "ORDER BY t.status = 'done', t.updated_at DESC LIMIT 200", (a.email.lower(),)).fetchall()
-    return [_brief(t) for t in rows]
+    return [_brief(t) for t in rows if not conn.execute(
+        "SELECT 1 FROM websites WHERE project_id=? AND project_id NOT IN "
+        "(SELECT project_id FROM website_contacts WHERE email=?)", (t["project_id"], a.email.lower())).fetchone()]
 
 
 @router.get("/api/v1/portal/tickets/{ticket_id}")
@@ -195,6 +202,7 @@ class NewIn(BaseModel):
     body: str = Field(..., min_length=1, max_length=20000)
     urgent: bool = False
     category_id: Optional[int] = None
+    website_area: Optional[str] = None
 
 
 def _upload_window(mid: int) -> dict:
@@ -219,18 +227,38 @@ def new_ticket(data: NewIn, request: Request, background: BackgroundTasks, a: Ac
         pid = data.project_id
     else:
         raise HTTPException(400, "Für dieses Projekt darfst du nicht melden")
-    try:
-        target, cat = hd.route(conn, pid, data.category_id)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
+    conn.execute("BEGIN IMMEDIATE")
+    site = conn.execute("SELECT 1 FROM websites WHERE project_id=?", (pid,)).fetchone()
+    if site:
+        if data.category_id is not None or data.website_area not in portal.WEB_AREAS:
+            raise HTTPException(400, "Bitte einen Bereich auswählen. Bei Bedarf die Seite neu laden.")
+        target, cat = pid, None
+    else:
+        if data.website_area is not None:
+            raise HTTPException(400, "Dieser Bereich gehört zu einem Webseitenprojekt.")
+        try:
+            target, cat = hd.route(conn, pid, data.category_id)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        if conn.execute("SELECT 1 FROM websites WHERE project_id=?", (target,)).fetchone():
+            raise HTTPException(400, "Bitte das Webseitenprojekt direkt auswählen.")
     note_failure(key)
     last = conn.execute("SELECT requester_name, requester_phone FROM tickets WHERE requester_email = ? ORDER BY id DESC LIMIT 1",
                         (a.email,)).fetchone()
     form = conn.execute("SELECT assignee_id FROM ticket_forms WHERE project_id = ?", (pid,)).fetchone()
+    if conn.execute("SELECT 1 FROM websites WHERE project_id IN (?,?) AND project_id NOT IN "
+                    "(SELECT project_id FROM website_contacts WHERE email=?)", (pid, target, a.email.lower())).fetchone():
+        raise HTTPException(403, "Keine Berechtigung für diese Webseite")
     t = hd.create_ticket(conn, project_id=target, title=data.title.strip(), body=data.body, priority=1 if data.urgent else 3,
                          source="portal", requester_name=data.name.strip() or (last["requester_name"] if last else "") or a.email.split("@")[0],
                          requester_email=a.email, requester_phone=data.phone.strip() or (last["requester_phone"] if last else ""),
                          assignee_id=form["assignee_id"] if form else None, category_id=cat)
+    if site:
+        hd.system_message(conn, t["id"], "Bereich: " + portal.WEB_AREAS[data.website_area])
+    if site and data.website_area == "change":
+        conn.execute("INSERT INTO website_jobs(ticket_id,project_id,requester) VALUES (?,?,?)",
+                     (t["id"], target, a.email.lower()))
+    conn.commit()
     nr = hd.number(t["year"], t["seq"])
     audit(conn, None, "ticket_created", f"ticket:{t['id']}", f"{nr} · Portal · {a.email}")
     first = conn.execute("SELECT id FROM ticket_messages WHERE ticket_id = ? ORDER BY id LIMIT 1", (t["id"],)).fetchone()

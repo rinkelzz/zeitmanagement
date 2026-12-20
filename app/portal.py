@@ -86,10 +86,14 @@ def known_projects(conn, email: str) -> List[Dict]:
     dom = email.rsplit("@", 1)[-1]
     rows = conn.execute(
         "SELECT DISTINCT p.id, p.name, c.name AS customer FROM projects p LEFT JOIN customers c ON c.id = p.customer_id "
-        "WHERE p.kind = 'project' AND p.archived = 0 AND (p.id IN (SELECT project_id FROM tickets WHERE requester_email = ?) "
-        "OR p.id IN (SELECT project_id FROM ticket_senders WHERE pattern IN (?, ?))) ORDER BY c.name, p.name",
-        (email, email, dom)).fetchall()
+        "WHERE p.kind = 'project' AND p.archived = 0 AND (p.id IN (SELECT project_id FROM website_contacts WHERE email=?) "
+        "OR (p.id NOT IN (SELECT project_id FROM websites) AND (p.id IN (SELECT project_id FROM tickets WHERE requester_email = ?) "
+        "OR p.id IN (SELECT project_id FROM ticket_senders WHERE pattern IN (?, ?))))) ORDER BY c.name, p.name",
+        (email, email, email, dom)).fetchall()
     return [dict(r) for r in rows]
+
+
+WEB_AREAS = {"change": "Webseitenänderung", "it": "Allgemeine IT-Fragen"}
 
 
 def report_targets(conn, email: str) -> List[Dict]:
@@ -98,7 +102,13 @@ def report_targets(conn, email: str) -> List[Dict]:
     from . import helpdesk as hd
     out: Dict[int, Dict] = {}
     for p in known_projects(conn, email):
+        if conn.execute("SELECT 1 FROM websites WHERE project_id=?", (p["id"],)).fetchone():
+            out[p["id"]] = dict(p, website=True, category_required=True,
+                                categories=[dict(id=k, name=v) for k, v in WEB_AREAS.items()])
+            continue
         key = hd.form_for_project(conn, p["id"])
+        if key != p["id"] and conn.execute("SELECT 1 FROM websites WHERE project_id=?", (key,)).fetchone():
+            key = p["id"]
         if key in out:
             continue
         if key == p["id"]:

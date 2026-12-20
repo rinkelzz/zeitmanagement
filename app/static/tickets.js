@@ -729,6 +729,7 @@ async function editFormRoutes(pid, row, put) {
 }
 
 function fillHdSettings() {
+  $("webConfig").ontoggle = () => { if ($("webConfig").open) loadWebsites(); };
   const s = HD.settings;
   $("hdChannaContact").value = s.channa_contact || "";
   $("hdChanna").checked = !!s.channa;
@@ -815,3 +816,80 @@ window.refreshTicketBadge = refreshTicketBadge;
 window.loadHelpdeskAdmin = loadHelpdeskAdmin;
 window.loadMySnippets = loadMySnippets;
 window.loadHdStats = loadHdStats;
+
+async function loadWebsites() {
+  const pid = $("webPid"), msg = $("webMsg"), base = "helpdesk/websites";
+  const lines = id => $(id).value.split(/[\s,;]+/).filter(Boolean);
+  try {
+    const data = await api(base);
+    const previous = pid.value;
+    pid.replaceChildren(new Option("Projekt auswählen", ""));
+    HD.forms.forEach(f => pid.add(new Option(f.project + " · " + (f.customer || ""), f.project_id)));
+    pid.value = previous;
+    pid.onchange = () => {
+      const site = data.sites.find(s => s.project_id === +pid.value) || {};
+      $("webKey").textContent = "";
+      $("webPair").disabled = $("webRevoke").disabled = !site.repo;
+      async function pair(enable) {
+        if (!confirm("Bisherigen Containerschlüssel für " + site.repo + " widerrufen" + (enable ? " und ersetzen?" : "?"))) return;
+        try {
+          const result = await api(base + "/" + site.project_id + "/pair?enable=" + enable, {method:"POST"});
+          if (pid.value === String(site.project_id)) {
+            $("webKey").textContent = result.key || "Gesperrt";
+            setTimeout(() => { $("webKey").textContent = ""; }, 60000);
+          }
+        } catch (e) { msg.textContent = e.message; }
+      }
+      $("webPair").onclick = () => pair(true);
+      $("webRevoke").onclick = () => pair(false);
+      $("webRepo").value = site.repo || "";
+      $("webDomain").value = site.domain || "";
+      $("webPreview").value = site.preview || "";
+      $("webContacts").value = (site.contacts || []).join("\n");
+      $("webApprovers").value = (site.approvers || []).join("\n");
+      $("webSave").disabled = !pid.value;
+      $("webJobs").replaceChildren();
+      for (const j of data.jobs.filter(j => j.project_id === +pid.value)) {
+        const card = document.createElement("fieldset");
+        const state = {requested:"Angefordert",revision:"Überarbeitung",preview:"Kundenprüfung",
+          approved:"Vom Kunden freigegeben",authorized:"Adminfreigabe erfasst · Veröffentlichung ausstehend"};
+        card.innerHTML = '<legend>Auftrag ' + j.ticket_id + ' · ' + state[j.state] + '</legend>' +
+          '<p>' + esc(j.requester) + '</p><label>Pull Request<input type="number" min="1"></label>' +
+          '<label>Commit (40 Zeichen)<input maxlength="40"></label><label>Änderungen für den Kunden<textarea></textarea></label>' +
+          '<button type="button">Geprüfte Vorschau hinterlegen</button>';
+        const [pr, sha, changes, save] = card.querySelectorAll("input,textarea,button");
+        pr.value = j.pr || ""; sha.value = j.sha || ""; changes.value = j.changes || "";
+        async function action(name, body) {
+          try {
+            await api(base + "/jobs/" + j.ticket_id + "/" + name, {method:"POST",body});
+            msg.textContent = "Im Ticket protokolliert.";
+            await loadWebsites();
+          } catch (e) { msg.textContent = e.message; }
+        }
+        save.onclick = () => action("preview", {pr:+pr.value,sha:sha.value.trim(),revision:j.revision,changes:changes.value});
+        if (j.state === "approved") {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = "Adminfreigabe für " + j.sha.slice(0,12);
+          btn.onclick = () => {
+            if (confirm("Freigabe für " + site.repo + " · " + j.sha + " protokollieren? Kein automatischer Upload."))
+              action("release", {sha:j.sha,revision:j.revision});
+          };
+          card.append(btn);
+        }
+        $("webJobs").append(card);
+      }
+    };
+    pid.onchange();
+    $("webSave").onclick = async () => {
+      if (!pid.value || !confirm("Dieses Projekt auf bestätigte Portalaufträge beschränken?")) return;
+      try {
+        await api(base + "/" + pid.value, {method:"PUT",body:{repo:$("webRepo").value.trim(),
+          domain:$("webDomain").value.trim().toLowerCase(),preview:$("webPreview").value.trim().toLowerCase(),
+          contacts:lines("webContacts"),approvers:lines("webApprovers")}});
+        msg.textContent = "Webseitenprojekt gespeichert.";
+        await loadWebsites();
+      } catch (e) { msg.textContent = e.message; }
+    };
+  } catch (e) { msg.textContent = e.message; }
+}

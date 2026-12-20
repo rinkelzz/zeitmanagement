@@ -17,7 +17,7 @@ from . import assistant_hook
 from . import modules
 from fastapi import Depends
 from .routers import (apikeys, auth, backup, branding, events, portal, projects, public_form, reports, roster, settings as settings_router,
-                      tasks, tickets, times, updates, users)
+                      tasks, tickets, times, updates, users, websites)
 
 
 @asynccontextmanager
@@ -126,7 +126,7 @@ class _RememberPeer:
 app.add_middleware(_RememberPeer)  # zuletzt hinzugefügt = läuft zuerst
 
 for r in (apikeys.router, auth.router, backup.router, branding.router, projects.router, settings_router.router, updates.router, users.router,
-          tickets.router, public_form.router, portal.router):
+          tickets.router, public_form.router, portal.router, websites.router):
     app.include_router(r)
 # Abschaltbare Module: die API antwortet mit 403, solange das Modul aus ist
 for r, key in ((tasks.router, "tasks"), (events.router, "calendar"), (events.feed_router, "calendar"), (roster.router, "roster"),

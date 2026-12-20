@@ -371,6 +371,31 @@
     </section>
     <section class="card asec" data-asec="helpdesk">
       <h2>Einstellungen</h2>
+      <details id="webConfig">
+        <summary>Webseitenservice · Projekte und Freigaben</summary>
+        <p>Nur für eigene Webseitenprojekte. Das Melder-Portal muss aktiviert sein. Nach dem Speichern sind öffentliche Formulare gesperrt und eingehende Mails landen zur Prüfung im Posteingang.</p>
+        <div class="setgrid">
+          <fieldset><legend>Zuordnung</legend>
+            <label>Projekt<select id="webPid"></select></label>
+            <label>GitHub · https://github.com/<input id="webRepo" placeholder="organisation/repository"></label>
+            <label>Live-Domain<input id="webDomain" placeholder="www.example.org"></label>
+            <label>Vorschau-Domain<input id="webPreview" placeholder="preview.example.org"></label>
+          </fieldset>
+          <fieldset><legend>Portalzugang</legend>
+            <label>Darf Änderungen anfordern · eine Adresse je Zeile<textarea id="webContacts" rows="4"></textarea></label>
+            <label>Davon dürfen freigeben<textarea id="webApprovers" rows="3"></textarea></label>
+            <p>Beide Listen leeren, um alle Zugänge zu sperren.</p>
+            <button type="button" id="webSave">Webseitenprojekt speichern</button>
+          </fieldset>
+        </div>
+        <details><summary>Testcontainer verbinden</summary>
+          <p>Der Schlüssel gilt nur für das gewählte Projekt. Ein neuer Schlüssel ersetzt den bisherigen sofort.</p>
+          <button type="button" id="webPair">Einmaligen Schlüssel erzeugen</button>
+          <button type="button" id="webRevoke">Verbindung sperren</button>
+          <output id="webKey"></output>
+        </details>
+        <p id="webMsg" role="status"></p><div id="webJobs"></div>
+      </details>
       <div class="setgrid">
         <fieldset><legend>Mails an Melder</legend>
           <label class="inline"><input type="checkbox" id="hdConfirm"> Eingangsbestätigung mit Ticketnummer</label>
