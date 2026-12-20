@@ -93,13 +93,22 @@ def known_projects(conn, email: str) -> List[Dict]:
     return [dict(r) for r in rows]
 
 
+WEB_AREAS = {"change": "Webseitenänderung", "it": "Allgemeine IT-Fragen"}
+
+
 def report_targets(conn, email: str) -> List[Dict]:
     """Wofür der Melder im Portal neu melden kann: bekannte Projekte, zusammengefasst nach Formular (ab 1.5).
     Wer z. B. Tickets in „Muster IT“ und „Muster Webseite“ hat, sieht einmal „Muster“ mit dessen Bereichen."""
     from . import helpdesk as hd
     out: Dict[int, Dict] = {}
     for p in known_projects(conn, email):
+        if conn.execute("SELECT 1 FROM websites WHERE project_id=?", (p["id"],)).fetchone():
+            out[p["id"]] = dict(p, website=True, category_required=True,
+                                categories=[dict(id=k, name=v) for k, v in WEB_AREAS.items()])
+            continue
         key = hd.form_for_project(conn, p["id"])
+        if key != p["id"] and conn.execute("SELECT 1 FROM websites WHERE project_id=?", (key,)).fetchone():
+            key = p["id"]
         if key in out:
             continue
         if key == p["id"]:

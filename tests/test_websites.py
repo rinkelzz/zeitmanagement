@@ -24,7 +24,7 @@ def test_website(env):
         name="Tester", email=USER, title="Text", body="Text")).status_code == 403
     u, b = portal_client(env, USER), portal_client(env, BOSS)
     assert u.get(BASE).status_code in (401, 403)
-    r = u.post(PORTAL + "tickets", json=dict(project_id=env["p"], title="Startseite", body="Text ändern"))
+    r = u.post(PORTAL + "tickets", json=dict(project_id=env["p"], website_area="change", title="Startseite", body="Text ändern"))
     assert r.status_code == 201, r.text
     tid = str(r.json()["id"])
     jobs = BASE + "/jobs/" + tid
@@ -60,7 +60,7 @@ def test_web_pilot(env):
     assert key not in c.get(BASE).text
     assert user.get(u).status_code == 403
     for body in ("Kontakt und weitere Angaben", "Öffnungszeit bis 18 Uhr"):
-        ticket = user.post(PORTAL + "tickets", json=dict(title="Test", body=body)).json()
+        ticket = user.post(PORTAL + "tickets", json=dict(title="Test", body=body, website_area="change")).json()
     tid = ticket["id"]
     q = user.get(u, headers=headers).json()
     assert q == {"repo": SITE["repo"], "jobs": [dict(ticket_id=tid, hour=18, revision=0, pr=None)]}
@@ -72,3 +72,24 @@ def test_web_pilot(env):
     assert user.get(PORTAL + "websites").json()[0]["url"].endswith("/actions/runs/12/artifacts/15")
     assert c.post(path + "/pair?enable=false").status_code == 200
     assert user.get(u, headers=headers).status_code == 403
+
+
+def test_website_areas(env):
+    c = env["c"]
+    c.patch("/api/v1/helpdesk/settings", json={"portal": True})
+    pid = env["p"]
+    assert c.put(BASE + "/" + str(pid), json=SITE).status_code == 200
+    user = portal_client(env, USER)
+    project = user.get(PORTAL + "me").json()["projects"][0]
+    assert project["website"] and project["category_required"]
+    assert [(a["id"], a["name"]) for a in project["categories"]] == [
+        ("change", "Webseitenänderung"), ("it", "Allgemeine IT-Fragen")]
+    data = dict(project_id=pid, title="Test", body="Öffnungszeit bis 18 Uhr")
+    for fields in ({}, {"website_area": "other"}, {"category_id": 1, "website_area": "change"}):
+        assert user.post(PORTAL + "tickets", json=dict(data, **fields)).status_code == 400
+    result = user.post(PORTAL + "tickets", json=dict(data, website_area="it"))
+    assert result.status_code == 201, result.text
+    assert c.get(BASE).json()["jobs"] == []
+    result = user.post(PORTAL + "tickets", json=dict(data, website_area="change"))
+    assert result.status_code == 201, result.text
+    assert [j["ticket_id"] for j in c.get(BASE).json()["jobs"]] == [result.json()["id"]]

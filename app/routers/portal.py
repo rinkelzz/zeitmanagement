@@ -202,6 +202,7 @@ class NewIn(BaseModel):
     body: str = Field(..., min_length=1, max_length=20000)
     urgent: bool = False
     category_id: Optional[int] = None
+    website_area: Optional[str] = None
 
 
 def _upload_window(mid: int) -> dict:
@@ -226,16 +227,25 @@ def new_ticket(data: NewIn, request: Request, background: BackgroundTasks, a: Ac
         pid = data.project_id
     else:
         raise HTTPException(400, "Für dieses Projekt darfst du nicht melden")
-    try:
-        target, cat = hd.route(conn, pid, data.category_id)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
+    conn.execute("BEGIN IMMEDIATE")
+    site = conn.execute("SELECT 1 FROM websites WHERE project_id=?", (pid,)).fetchone()
+    if site:
+        if data.category_id is not None or data.website_area not in portal.WEB_AREAS:
+            raise HTTPException(400, "Bitte einen Bereich auswählen. Bei Bedarf die Seite neu laden.")
+        target, cat = pid, None
+    else:
+        if data.website_area is not None:
+            raise HTTPException(400, "Dieser Bereich gehört zu einem Webseitenprojekt.")
+        try:
+            target, cat = hd.route(conn, pid, data.category_id)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        if conn.execute("SELECT 1 FROM websites WHERE project_id=?", (target,)).fetchone():
+            raise HTTPException(400, "Bitte das Webseitenprojekt direkt auswählen.")
     note_failure(key)
     last = conn.execute("SELECT requester_name, requester_phone FROM tickets WHERE requester_email = ? ORDER BY id DESC LIMIT 1",
                         (a.email,)).fetchone()
     form = conn.execute("SELECT assignee_id FROM ticket_forms WHERE project_id = ?", (pid,)).fetchone()
-    conn.execute("BEGIN IMMEDIATE")
-    site = conn.execute("SELECT 1 FROM websites WHERE project_id=?", (target,)).fetchone()
     if conn.execute("SELECT 1 FROM websites WHERE project_id IN (?,?) AND project_id NOT IN "
                     "(SELECT project_id FROM website_contacts WHERE email=?)", (pid, target, a.email.lower())).fetchone():
         raise HTTPException(403, "Keine Berechtigung für diese Webseite")
@@ -244,6 +254,8 @@ def new_ticket(data: NewIn, request: Request, background: BackgroundTasks, a: Ac
                          requester_email=a.email, requester_phone=data.phone.strip() or (last["requester_phone"] if last else ""),
                          assignee_id=form["assignee_id"] if form else None, category_id=cat)
     if site:
+        hd.system_message(conn, t["id"], "Bereich: " + portal.WEB_AREAS[data.website_area])
+    if site and data.website_area == "change":
         conn.execute("INSERT INTO website_jobs(ticket_id,project_id,requester) VALUES (?,?,?)",
                      (t["id"], target, a.email.lower()))
     conn.commit()
