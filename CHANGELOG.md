@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.7.2]
+
+- Der optionale Vorschaudienst erhält einen eigenen, widerrufbaren Projektzugang. Die bisherige Testanbindung bleibt getrennt.
+- Bei aktivierter Verbindung erhält der Dienst den gefilterten Betreff und die letzte Anfrage offener Webseitenaufträge. Freitext kann persönliche Angaben enthalten. Anhänge und Absenderfelder werden nicht übermittelt.
+- Geprüfte Vorschauen öffnen im Kundenportal direkt unter dem jeweiligen PR-Pfad. Unklare Änderungen lassen sich zur manuellen Prüfung zurückgeben. Eine automatische Live-Veröffentlichung erfolgt nicht.
+- Der Test für Ticketzeiten berücksichtigt den lokalen Buchungstag auch kurz nach Mitternacht.
+
 ## [1.7.1]
 
 - Im Kundenportal stehen für Webseitenprojekte zwei Bereiche zur Wahl. „Webseitenänderung“ legt einen Auftrag an. „Allgemeine IT-Fragen“ erstellt nur ein Supportticket.
