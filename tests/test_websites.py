@@ -93,3 +93,41 @@ def test_website_areas(env):
     result = user.post(PORTAL + "tickets", json=dict(data, website_area="change"))
     assert result.status_code == 201, result.text
     assert [j["ticket_id"] for j in c.get(BASE).json()["jobs"]] == [result.json()["id"]]
+
+
+def test_preview_service(env):
+    c = env["c"]
+    c.patch("/api/v1/helpdesk/settings", json={"portal": True})
+    path = BASE + "/" + str(env["p"])
+    assert c.put(path, json=SITE).status_code == 200
+    user = portal_client(env, USER)
+    old = "/api/v1/website-worker/" + str(env["p"])
+    url = old + "/requests"
+    def key(extra):
+        return {"X-Website-Key": c.post(path + "/pair?enable=true" + extra).json()["key"]}
+    pilot = key("")
+    assert user.get(url, headers=pilot).status_code == 403
+    h = key("&preview_service=true")
+    assert user.get(old, headers=h).status_code == 403
+    for area, body in [("it", "Nur IT"), ("change", "Passwort vertraulich"), ("change", "Preis für " + USER)]:
+        r = user.post(PORTAL + "tickets", json=dict(title="Test", body=body, website_area=area))
+        assert r.status_code == 201
+    tid = r.json()["id"]
+    response = user.get(url, headers=h)
+    jobs = response.json()["jobs"]
+    assert len(jobs) == 2 and jobs[0]["request"] is None
+    assert USER not in response.text and "vertraulich" not in response.text
+    assert "[E-Mail]" in jobs[1]["request"]
+    item = url + "/" + str(tid)
+    payload = dict(pr=4, run=11, sha="a"*40, revision=0, operation="navigation")
+    assert user.post(item, headers=h, json=dict(payload, operation="unknown")).status_code == 422
+    assert user.post(item, headers=pilot, json=payload).status_code == 403
+    assert user.post(item, headers=h, json=payload).status_code == 200
+    assert user.post(item, headers=h, json=payload).status_code == 409
+    assert user.get(PORTAL + "websites").json()[0]["url"] == "https://preview.example.org/vorschau/pr-4/"
+    review = url + "/" + str(jobs[0]["ticket_id"]) + "/review?revision=0"
+    assert user.post(review, headers=h).status_code == 200
+    assert user.post(review, headers=h).status_code == 409
+    assert user.get(url, headers=h).json()["jobs"] == []
+    assert c.post(path + "/pair?enable=false").status_code == 200
+    assert user.get(url, headers=h).status_code == 403

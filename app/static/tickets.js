@@ -829,17 +829,19 @@ async function loadWebsites() {
     pid.onchange = () => {
       const site = data.sites.find(s => s.project_id === +pid.value) || {};
       $("webKey").textContent = "";
-      $("webPair").disabled = $("webRevoke").disabled = !site.repo;
-      async function pair(enable) {
+      $("webPreviewPair").disabled = $("webPair").disabled = $("webRevoke").disabled = !site.repo;
+      async function pair(enable, preview = false) {
+        if (preview && !confirm("Der Dienst erhält bereinigte Freitexte aus offenen Webseitenaufträgen dieses Projekts. Diese können persönliche Angaben enthalten. Aktivieren?")) return;
         if (!confirm("Bisherigen Containerschlüssel für " + site.repo + " widerrufen" + (enable ? " und ersetzen?" : "?"))) return;
         try {
-          const result = await api(base + "/" + site.project_id + "/pair?enable=" + enable, {method:"POST"});
+          const result = await api(base + "/" + site.project_id + "/pair?enable=" + enable + "&preview_service=" + preview, {method:"POST"});
           if (pid.value === String(site.project_id)) {
             $("webKey").textContent = result.key || "Gesperrt";
             setTimeout(() => { $("webKey").textContent = ""; }, 60000);
           }
         } catch (e) { msg.textContent = e.message; }
       }
+      $("webPreviewPair").onclick = () => pair(true, true);
       $("webPair").onclick = () => pair(true);
       $("webRevoke").onclick = () => pair(false);
       $("webRepo").value = site.repo || "";
@@ -851,7 +853,7 @@ async function loadWebsites() {
       $("webJobs").replaceChildren();
       for (const j of data.jobs.filter(j => j.project_id === +pid.value)) {
         const card = document.createElement("fieldset");
-        const state = {requested:"Angefordert",revision:"Überarbeitung",preview:"Kundenprüfung",
+        const state = {review:"Manuell prüfen",requested:"Angefordert",revision:"Überarbeitung",preview:"Kundenprüfung",
           approved:"Vom Kunden freigegeben",authorized:"Adminfreigabe erfasst · Veröffentlichung ausstehend"};
         card.innerHTML = '<legend>Auftrag ' + j.ticket_id + ' · ' + state[j.state] + '</legend>' +
           '<p>' + esc(j.requester) + '</p><label>Pull Request<input type="number" min="1"></label>' +
