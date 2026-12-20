@@ -1,6 +1,6 @@
 """Helpdesk: Module, Meldeformular, Anhänge, Tickets, Mails, Zeit pro Ticket, Rechte, Aufbewahrung."""
 import os
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -264,7 +264,9 @@ def test_stopwatch_on_ticket(hd):
     assert not c.get(f"/api/v1/tickets/{tid}").json()["running"]
     assert c.post("/api/v1/times/start", json={"ticket_id": tid, "project_id": other}).status_code == 400
     # nachtragen auf das Ticket
-    y = (now_utc() - timedelta(days=1)).date().isoformat()
+    # Die Zeitabfrage filtert nach dem lokalen Starttag der Buchung.
+    start_day = date.fromisoformat(run["start"][:10])
+    y = (start_day - timedelta(days=1)).isoformat()
     e = c.post("/api/v1/times", json={"ticket_id": tid, "start": y + "T09:00", "end": y + "T09:45", "note": "Fernwartung"}).json()
     assert e["ticket_id"] == tid and e["minutes"] == 45
     assert c.get("/api/v1/tickets").json()[0]["minutes"] >= 45
@@ -273,7 +275,7 @@ def test_stopwatch_on_ticket(hd):
     # Ticket löschen: Zeiten bleiben, Nummer steht in der Notiz
     nr = d["number"]
     assert c.delete(f"/api/v1/tickets/{tid}").status_code == 200
-    rows = c.get("/api/v1/times", params={"from": y, "to": now_utc().date().isoformat()}).json()
+    rows = c.get("/api/v1/times", params={"from": y, "to": start_day.isoformat()}).json()
     mine = [x for x in rows if x["project_id"] == hd["p"]]
     assert mine and all(x["ticket_id"] is None and nr in x["note"] for x in mine)
 
