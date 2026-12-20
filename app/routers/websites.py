@@ -161,21 +161,24 @@ def release(tid: int, data: Version, admin=Depends(boss), conn=Depends(get_db)):
 
 
 @router.post("/helpdesk/websites/{pid}/pair")
-def pair(pid: int, enable: bool, admin=Depends(boss), conn=Depends(get_db)):
+def pair(pid: int, enable: bool, preview_service: bool = False, admin=Depends(boss), conn=Depends(get_db)):
     secret = secrets.token_hex(32) if enable else ""
     digest = hashlib.sha256(secret.encode()).hexdigest() if enable else None
+    if digest and preview_service:
+        digest = "preview:" + digest
     if not conn.execute("UPDATE websites SET worker_hash=? WHERE project_id=?", (digest, pid)).rowcount:
         raise HTTPException(404, "Webseitenprojekt fehlt")
-    audit(conn, admin["id"], "website_pair" if enable else "website_unpair", f"project:{pid}")
+    action = "website_preview_pair" if preview_service else "website_pair"
+    audit(conn, admin["id"], action if enable else "website_unpair", f"project:{pid}")
     from fastapi.responses import JSONResponse
     return JSONResponse({"key": secret}, headers={"Cache-Control": "no-store"})
 
 
-def worker(conn, request, pid):
+def worker(conn, request, pid, prefix=''):
     site = conn.execute("SELECT * FROM websites WHERE project_id=?", (pid,)).fetchone()
     key = request.headers.get("X-Website-Key", "")
     if (not site or not site["worker_hash"] or not secrets.compare_digest(
-            site["worker_hash"], hashlib.sha256(key.encode()).hexdigest())):
+            site["worker_hash"], prefix + hashlib.sha256(key.encode()).hexdigest())):
         raise HTTPException(403, "Kein Zugriff")
     return site
 
@@ -183,19 +186,73 @@ def worker(conn, request, pid):
 @router.get("/website-worker/{pid}")
 def queue(pid: int, request: Request, conn=Depends(get_db)):
     site = worker(conn, request, pid)
-    # The pilot accepts one structured operation. Never export free text, mail or attachments.
     jobs = []
-    for row in conn.execute(
-            "SELECT j.ticket_id,j.revision,j.pr,(SELECT body FROM ticket_messages m WHERE m.ticket_id=j.ticket_id "
-            "AND m.kind='requester' ORDER BY m.id DESC LIMIT 1) body FROM website_jobs j "
-            "JOIN tickets t ON t.id=j.ticket_id AND t.project_id=j.project_id AND lower(t.requester_email)=j.requester "
-            "JOIN website_contacts c ON c.project_id=j.project_id AND c.email=j.requester "
-            "JOIN projects p ON p.id=j.project_id AND p.archived=0 "
-            "WHERE j.project_id=? AND j.state IN ('requested','revision') AND t.status!='done' ORDER BY j.ticket_id", (pid,)):
+    for row in open_requests(conn, pid):
         match = re.fullmatch(r"Öffnungszeit bis (1[0-9]|2[0-2]) Uhr", row["body"] or "", re.I)
         if match:
             jobs.append(dict(ticket_id=row["ticket_id"], revision=row["revision"], pr=row["pr"], hour=int(match[1])))
     return {"repo": site["repo"], "jobs": jobs}
+
+
+def open_requests(conn, pid):
+    return conn.execute(
+            "SELECT j.ticket_id,j.revision,j.pr,t.title,(SELECT body FROM ticket_messages m WHERE m.ticket_id=j.ticket_id "
+            "AND m.kind='requester' ORDER BY m.id DESC LIMIT 1) body FROM website_jobs j "
+            "JOIN tickets t ON t.id=j.ticket_id AND t.project_id=j.project_id AND lower(t.requester_email)=j.requester "
+            "JOIN website_contacts c ON c.project_id=j.project_id AND c.email=j.requester "
+            "JOIN projects p ON p.id=j.project_id AND p.archived=0 "
+            "WHERE j.project_id=? AND j.state IN ('requested','revision') AND t.status!='done' AND t.source='portal' ORDER BY j.ticket_id", (pid,))
+
+
+def clean_request(value):
+    text = " ".join((value or "").split())
+    if not text or len(text) > 1600 or re.search(
+            r"(?i)passwort|password|kennwort|zugangsdaten|api.?key|token|secret|bearer|patient|iban|https?://|www\.|[a-z0-9_-]{32,}", text):
+        return None
+    text = re.sub(r"\S+@\S+", "[E-Mail]", text)
+    return re.sub(r"(?<!\d)\+?\d[ ()./\d-]{6,}\d", "[Nummer]", text)
+
+
+@router.get("/website-worker/{pid}/requests")
+def requests_for_preview(pid: int, request: Request, conn=Depends(get_db)):
+    from fastapi.responses import JSONResponse
+    site = worker(conn, request, pid, "preview:")
+    jobs = []
+    for row in open_requests(conn, pid):
+        title, body = clean_request(row["title"]), clean_request(row["body"])
+        jobs.append(dict(ticket_id=row["ticket_id"], revision=row["revision"], pr=row["pr"],
+                         request=title + " – " + body if title and body else None))
+    return JSONResponse({"repo": site["repo"], "preview": site["preview"], "jobs": jobs},
+                        headers={"Cache-Control": "no-store"})
+
+
+class PreviewResult(Version):
+    pr: int = Field(gt=0, le=2147483647)
+    run: int = Field(gt=0)
+    operation: str = Field(pattern="^(navigation|breakfast|hours)$")
+
+
+@router.post("/website-worker/{pid}/requests/{tid}")
+def save_preview(pid: int, tid: int, data: PreviewResult, request: Request, conn=Depends(get_db)):
+    worker(conn, request, pid, "preview:")
+    j = job(conn, tid, data)
+    site = worker(conn, request, pid, "preview:")
+    if (j["project_id"] != pid or j["pr"] not in (None, data.pr)
+            or not any(r["ticket_id"] == tid and clean_request(r["title"]) and clean_request(r["body"])
+                       for r in open_requests(conn, pid))):
+        raise HTTPException(409, "Auftrag nicht mehr verfügbar")
+    url = f"https://{site['preview']}/vorschau/pr-{data.pr}/"
+    changes = {"navigation": "Entwurfswechsel A bis E und Rückweg zur Übersicht",
+               "hours": "Frühstückszeiten geändert",
+               "breakfast": "Frühstückspreis für Erwachsene geändert"}[data.operation]
+    try:
+        conn.execute("UPDATE website_jobs SET state='preview',pr=?,sha=?,changes=?,approved_by=NULL,revision=revision+1,"
+                     "artifact=? WHERE ticket_id=?", (data.pr, data.sha, changes, url, tid))
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "Pull Request bereits vergeben")
+    hd.system_message(conn, tid, f"{changes} · PR #{data.pr} · {data.sha} · Lauf {data.run}\n{url}")
+    conn.commit()
+    return {"ok": True}
 
 
 class Artifact(Version):
@@ -222,5 +279,18 @@ def result(pid: int, tid: int, data: Artifact, request: Request, conn=Depends(ge
     except sqlite3.IntegrityError:
         raise HTTPException(409, "Pull Request bereits vergeben")
     hd.system_message(conn, tid, f"{changes} · PR #{data.pr} · {data.sha}\n{url}\nSHA-256 {data.digest}")
+    conn.commit()
+    return {"ok": True}
+
+
+@router.post("/website-worker/{pid}/requests/{tid}/review")
+def request_review(pid: int, tid: int, revision: int, request: Request, conn=Depends(get_db)):
+    worker(conn, request, pid, "preview:")
+    conn.execute("BEGIN IMMEDIATE")
+    worker(conn, request, pid, "preview:")
+    if not any(r["ticket_id"] == tid and r["revision"] == revision for r in open_requests(conn, pid)):
+        raise HTTPException(409, "Auftrag nicht mehr verfügbar")
+    conn.execute("UPDATE website_jobs SET state='review',revision=revision+1,approved_by=NULL WHERE ticket_id=?", (tid,))
+    hd.system_message(conn, tid, "Vorschaudienst: Bitte manuell prüfen. Keine Version freigegeben.")
     conn.commit()
     return {"ok": True}
