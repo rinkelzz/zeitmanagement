@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.7.1]
+
+- Im Kundenportal stehen für Webseitenprojekte zwei Bereiche zur Wahl. „Webseitenänderung“ legt einen Auftrag an. „Allgemeine IT-Fragen“ erstellt nur ein Supportticket.
+- Nur hinterlegte Kontakte können über das Portal Anfragen für ihre Webseite stellen. Freigaberechte lassen sich getrennt vergeben.
+- Der Helpdesk protokolliert Vorschauen und Freigaben pro Version. Neue Rückmeldungen machen bisherige Freigaben ungültig.
+- Der optionale Pilot verarbeitet nur unterstützte Änderungen im Testprojekt. Eine automatische Live-Veröffentlichung ist nicht enthalten.
+
 ## [1.6.2]
 
 - Gemeinsamer KI-Zugang und getrennte Einrichtungshilfen für ChatGPT/Codex und Claude Desktop.
