@@ -8,7 +8,8 @@ import uvicorn
 
 from app import assistant_hook as hook
 from app.main import app
-from .test_helpdesk import hd, mails, report  # noqa: F401
+from .test_helpdesk import hd, mails
+from .test_assistant_hook import report  # noqa: F401
 
 
 def test_loopback(hd, tmp_path, monkeypatch):

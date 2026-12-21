@@ -271,7 +271,7 @@ def mail_created(ticket_id: int) -> None:
         if get_setting(conn, "hd_mail_confirm") == "1" and valid_email(t["requester_email"]):
             from .assistant_hook import automatic, invitation
             welcome = ("Ich bin Channa, die KI-Assistentin des Helpdesks. " + invitation(conn) + "\n\n"
-                       if automatic(conn, t["project_id"]) else "")
+                       if automatic(conn, t["project_id"], t["id"]) else "")
             hello = f"Hallo {t['requester_name']},\n\n" if t["requester_name"] else "Hallo,\n\n"
             _send(conn, t["id"], t["requester_email"], f"{tag(t)} Deine Meldung: {t['title']}",
                   hello + f"deine Meldung ist eingegangen und hat die Nummer {nr}.\n"

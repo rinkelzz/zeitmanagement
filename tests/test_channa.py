@@ -10,7 +10,8 @@ import pytest
 from app import assistant_hook as hook
 from integrations.channa import bridge
 from .test_assistant_hook import case, deliver
-from .test_helpdesk import hd, mails, report
+from .test_helpdesk import hd, mails
+from .test_assistant_hook import report
 
 
 @pytest.mark.parametrize("status,expected", [("klar",0),("unklar",1),("tim",1),("Fehler",1)])

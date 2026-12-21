@@ -85,7 +85,7 @@ def respond(db, row, cfg):
         question = (row["title"] + "\n" if row["first_message"] else "") + row["body"]
         answer, pause = (TIM, True) if handover(question, hook.contact(db)) else decide(question, cfg.get("n8n"))
         t = hd.load(db, tid)
-        if not t or t["status"] == "done" or t["project_id"] != row["project_id"] or changed() or not hook.automatic(db, t["project_id"]):
+        if not t or t["status"] == "done" or t["project_id"] != row["project_id"] or changed() or not hook.automatic(db, t["project_id"], tid):
             finish()
             return
         intro = hook.INTRO + "\n\n" if row["first_message"] else ""
@@ -106,7 +106,7 @@ def respond(db, row, cfg):
     notify(db, row, hello + body, pause)
     t2 = hd.load(db, tid)
     if (changed() or not t2 or t2["status"] == "done" or t2["requester_email"] != t["requester_email"]
-            or t2["project_id"] != row["project_id"] or not hook.automatic(db, t2["project_id"])
+            or t2["project_id"] != row["project_id"] or not hook.automatic(db, t2["project_id"], tid)
             or not db.execute("SELECT 1 FROM ticket_messages WHERE id=? AND via=? AND kind='draft' AND body=?",
                               (pending["id"], mark, body)).fetchone()):
         finish()

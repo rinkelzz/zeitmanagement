@@ -2,6 +2,10 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.7.3]
+
+- Channa berücksichtigt nur Tickets im aktiven Bereich „THEORG“ des freigegebenen Projekts. Alle anderen Bereiche, fehlende Zuordnungen und Webseitenprojekte bleiben manuell.
+
 ## [1.7.2]
 
 - Der optionale Vorschaudienst erhält einen eigenen, widerrufbaren Projektzugang. Die bisherige Testanbindung bleibt getrennt.
