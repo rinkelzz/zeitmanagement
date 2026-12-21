@@ -359,7 +359,7 @@
       <div class="toolbar"><h2>Kategorien</h2><label class="inline small"><input type="checkbox" id="catShowArch"> archivierte anzeigen</label></div>
       <p class="muted small" style="margin-top:-6px">Gilt für alle Projekte. Melder können im Formular und im Portal optional einen „Bereich“ wählen.</p>
       <div class="scroll"><table id="catTable" class="sttable"></table></div>
-      <div class="row" style="margin-top:8px"><input id="catNew" maxlength="40" placeholder="Neue Kategorie, z. B. Theorg">
+      <div class="row" style="margin-top:8px"><input id="catNew" maxlength="40" placeholder="Neue Kategorie, z. B. Software">
         <input type="color" id="catNewColor" value="#0f766e"><button id="catAdd">Anlegen</button></div>
       <div class="err" id="catErr"></div>
     </section>
@@ -406,10 +406,12 @@
           <p class="muted small">Unabhängig von den MCP-Schlüsseln. Erfordert einen eingerichteten HTTPS-Dienst auf Port 8766,
           Mailversand und eine Adresse im Konto admin. Fingerabdruck am Server prüfen und ohne Doppelpunkte eingeben.
           <a href="https://github.com/rinkelzz/zeitmanagement/blob/main/docs/helpdesk-webhook.md" target="_blank" rel="noopener noreferrer">Einrichtung</a></p>
-          <label class="inline"><input type="checkbox" id="hdChanna"> Channa darf im ausgewählten Projekt nur im aktiven Bereich „THEORG“ automatisch antworten (Kopie an admin)</label>
+          <label class="inline"><input type="checkbox" id="hdChanna"> Channa darf nur im ausgewählten Projekt und Bereich automatisch antworten (Kopie an admin)</label>
           <label>Ansprechperson für die Übergabe (optional)<input id="hdChannaContact" maxlength="50" placeholder="z. B. Alex"></label>
           <p class="muted small">Der Name erscheint in der Einladung zur persönlichen Hilfe. Zuständig bleibt das Konto admin.</p>
           <label>Channa-Projekt<select id="hdChannaProject"></select></label>
+          <label>Freigegebener Bereich<select id="hdChannaCategory"></select></label>
+          <p class="muted small">Ohne aktiven Bereich bleibt die Bearbeitung manuell. Der Bereichsname bestimmt das Handbuch für automatische Antworten.</p>
           <label>Channa-Server (private IPv4)<input id="hdChannaHost"></label>
           <label>SHA-256-Fingerabdruck des Zertifikats<input id="hdChannaPin" maxlength="64"></label>
           </details>

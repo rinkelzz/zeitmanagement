@@ -508,7 +508,7 @@ def _m13_api_scopes(conn: sqlite3.Connection) -> None:
 
 
 def _m14_form_categories(conn: sqlite3.Connection) -> None:
-    """Version 1.5: Kategorien pro Formular, jede mit eigenem Ziel-Projekt (z. B. Muster: IT, Theorg, Webseite)."""
+    """Version 1.5: Kategorien pro Formular, jede mit eigenem Ziel-Projekt (z. B. Muster: IT, Software, Webseite)."""
     conn.execute("""
 CREATE TABLE IF NOT EXISTS ticket_form_categories (
     form_project_id   INTEGER NOT NULL REFERENCES ticket_forms(project_id) ON DELETE CASCADE,

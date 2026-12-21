@@ -733,7 +733,10 @@ function fillHdSettings() {
   const s = HD.settings;
   $("hdChannaContact").value = s.channa_contact || "";
   $("hdChanna").checked = !!s.channa;
-  $("channaState").textContent = s.channa ? "· eingeschaltet" : "· ausgeschaltet";
+  $("hdChannaCategory").innerHTML = '<option value="0">Keiner – manuell bearbeiten</option>' +
+    s.channa_categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  $("hdChannaCategory").value = String(s.channa_category_id || 0);
+  $("channaState").textContent = s.channa && !s.channa_category_id ? "· pausiert (Bereich auswählen)" : s.channa ? "· eingeschaltet" : "· ausgeschaltet";
   $("hdChannaProject").innerHTML = '<option value="">Keine Änderung</option>' + HD.forms.map(f =>
     `<option value="${f.project_id}">${esc(f.project)} – ${esc(f.customer || "")}</option>`).join("");
   $("hdChannaProject").value = String(s.channa_project || "");
@@ -754,6 +757,7 @@ $("hdSave").onclick = async () => {
       mail_confirm: $("hdConfirm").checked, mail_reply: $("hdReply").checked, mail_done: $("hdDone").checked,
       channa: $("hdChanna").checked,
       channa_contact: $("hdChannaContact").value.trim(),
+      channa_category_id: Number($("hdChannaCategory").value),
       channa_project: Number($("hdChannaProject").value),
       channa_host: $("hdChannaHost").value.trim(),
       channa_pin: $("hdChannaPin").value.trim().toLowerCase(),

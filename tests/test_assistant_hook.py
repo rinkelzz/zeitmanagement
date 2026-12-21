@@ -4,13 +4,14 @@ from contextlib import closing
 import pytest
 
 from app import assistant_hook as hook, helpdesk
-from app.db import connect
+from app.db import connect, set_setting
 from .test_helpdesk import hd, mails, report as submit  # noqa: F401
 
 
 def report(client, token, **kwargs):
     with closing(connect()) as db:
-        category = db.execute("INSERT INTO ticket_categories(name,created_at) VALUES ('Theorg',CURRENT_TIMESTAMP)").lastrowid
+        category = db.execute("INSERT INTO ticket_categories(name,created_at) VALUES ('Handbuch',CURRENT_TIMESTAMP)").lastrowid
+        set_setting(db, "hd_channa_category_id", str(category))
     return submit(client, token, category_id=category, **kwargs)
 
 
@@ -65,14 +66,14 @@ def test_model(case, monkeypatch, status, count):
     monkeypatch.setattr(hook, "config", lambda: {"projects": [data["p"]], "model": "local"})
     def model(port, path, payload, headers, timeout):
         assert port == 11434 and "s.beispiel@" not in str(payload)
-        return {"message": {"content": json.dumps({"status": status, "text": "Was zeigt THEORG an?"})}}
+        return {"message": {"content": json.dumps({"status": status, "text": "Was zeigt die Software an?"})}}
     monkeypatch.setattr(hook, "post", model)
     assert report(data["c"], data["token"]).is_success
     data["mails"].clear()
     mid = db.execute("SELECT message_id FROM helpdesk_events").fetchone()[0]
     assert deliver(data["c"], mid).is_success
     assert len(data["mails"]) == count
-    assert "THEORG" in db.execute("SELECT body FROM ticket_messages WHERE kind='draft'").fetchone()[0]
+    assert "die Software" in db.execute("SELECT body FROM ticket_messages WHERE kind='draft'").fetchone()[0]
 
 
 def test_retry_no_duplicate(case, monkeypatch):

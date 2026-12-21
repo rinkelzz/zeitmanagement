@@ -2,9 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.7.4]
+
+- Unter Verwaltung → Helpdesk den Bereich für Channa auswählen und speichern. Bis zur Auswahl bleiben automatische Antworten und Entwürfe pausiert.
+
 ## [1.7.3]
 
-- Channa berücksichtigt nur Tickets im aktiven Bereich „THEORG“ des freigegebenen Projekts. Alle anderen Bereiche, fehlende Zuordnungen und Webseitenprojekte bleiben manuell.
+- Channa berücksichtigt nur Tickets in einem fest vorgegebenen Bereich des freigegebenen Projekts. Alle anderen Bereiche, fehlende Zuordnungen und Webseitenprojekte bleiben manuell.
 
 ## [1.7.2]
 
@@ -53,7 +57,7 @@ Alle nennenswerten Änderungen an diesem Projekt. Versionen nach [Semantic Versi
 ### Neu
 - **Bereiche pro Formular:** Unter *Verwaltung → Helpdesk → Formulare* hat jedes Formular einen Knopf „Bereiche“. Dort
   hakst du an, welche Kategorien das Formular anbietet, und legst pro Kategorie fest, **in welches Projekt** die Meldung
-  geht. Beispiel: Ein Formular für Praxis Muster mit „IT“ → *Muster IT*, „Theorg“ → *Muster Theorg* und „Webseite“ →
+  geht. Beispiel: Ein Formular für Praxis Muster mit „IT“ → *Muster IT*, „Software“ → *Muster Software* und „Webseite“ →
   *Muster Webseite*. Der Kunde hat nur einen Link, die Tickets landen trotzdem getrennt.
 - Hat ein Formular eigene Bereiche, ist die Auswahl **Pflicht** („Bitte wählen …“). Ohne eigene Bereiche bleibt alles wie
   bisher: alle Kategorien, freiwillig, alles ins Projekt des Formulars.
