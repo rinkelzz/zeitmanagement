@@ -1,7 +1,8 @@
 import pytest
 from app import assistant_hook as hook, helpdesk as hdlib
 from .test_assistant_hook import case, deliver
-from .test_helpdesk import hd, mails, report
+from .test_helpdesk import hd, mails
+from .test_assistant_hook import report
 
 
 @pytest.fixture
@@ -90,3 +91,17 @@ def test_contact_name_is_local(case, monkeypatch):
     assert channa.handover("Bitte Alex einschalten", hook.contact(db))
     assert not channa.handover("Wie geht das?\n" + hook.invitation(db), hook.contact(db))
     assert not channa.handover("Bitte Alex nicht einschalten", hook.contact(db))
+
+
+@pytest.mark.parametrize("category", [None, "Drucker"])
+def test_other_areas_are_manual(auto, category):
+    from .test_helpdesk import report as submit
+    data, db, calls, mid = auto
+    cat = db.execute("SELECT id FROM ticket_categories WHERE name=?", (category,)).fetchone()
+    assert submit(data["c"], data["token"], title="THEORG", category_id=cat[0] if cat else None).is_success
+    assert data["mails"] and all("Channa" not in mail["body"] for mail in data["mails"])
+    assert [r[0] for r in db.execute("SELECT message_id FROM helpdesk_events")] == [mid]
+    db.execute("UPDATE tickets SET category_id=?", (cat[0] if cat else None,))
+    assert deliver(data["c"], mid).is_success
+    assert not calls and not db.execute("SELECT 1 FROM helpdesk_events").fetchone()
+    assert not db.execute("SELECT 1 FROM ticket_messages WHERE kind IN ('draft','reply')").fetchone()

@@ -5,7 +5,13 @@ import pytest
 
 from app import assistant_hook as hook, helpdesk
 from app.db import connect
-from .test_helpdesk import hd, mails, report  # noqa: F401
+from .test_helpdesk import hd, mails, report as submit  # noqa: F401
+
+
+def report(client, token, **kwargs):
+    with closing(connect()) as db:
+        category = db.execute("INSERT INTO ticket_categories(name,created_at) VALUES ('Theorg',CURRENT_TIMESTAMP)").lastrowid
+    return submit(client, token, category_id=category, **kwargs)
 
 
 @pytest.fixture

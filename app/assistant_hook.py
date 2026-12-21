@@ -42,9 +42,17 @@ def invitation(conn):
             f'oder schreibe im Ticket „Bitte {name} einschalten“.')
 
 
-def automatic(conn, project):
+def theorg_ticket(conn, project, tid):
+    return conn.execute("""SELECT 1 FROM tickets t
+        JOIN ticket_categories c ON c.id=t.category_id
+        WHERE t.id=? AND t.project_id=? AND c.archived=0 AND lower(trim(c.name))='theorg'
+        AND NOT EXISTS (SELECT 1 FROM websites WHERE project_id=t.project_id)""",
+                        (tid, project)).fetchone() is not None
+
+
+def automatic(conn, project, tid):
     cfg = config()
-    return (cfg.get("auto_reply") is True and project in cfg["projects"]
+    return (cfg.get("auto_reply") is True and project in cfg["projects"] and theorg_ticket(conn, project, tid)
             and hd.get_setting(conn, "hd_channa") == "1" and modules.enabled(conn, "helpdesk"))
 
 
@@ -61,7 +69,8 @@ def config():
 
 
 def enqueue(conn, project, message, first):
-    if conn.execute("SELECT 1 FROM websites WHERE project_id=?", (project,)).fetchone():
+    msg = conn.execute("SELECT ticket_id FROM ticket_messages WHERE id=?", (message,)).fetchone()
+    if not msg or not theorg_ticket(conn, project, msg["ticket_id"]):
         return
     if project in config()["projects"] and modules.enabled(conn, "helpdesk"):
         conn.execute("INSERT OR IGNORE INTO helpdesk_events(message_id,first_message) VALUES (?,?)",
@@ -176,12 +185,12 @@ def process(conn, mid):
     cfg = config()
     tid = row["tid"]
     if (row["project_id"] not in cfg["projects"] or not modules.enabled(conn, "helpdesk") or row["status"] == "done"
-            or conn.execute("SELECT 1 FROM websites WHERE project_id=?", (row["project_id"],)).fetchone()):
+            or not theorg_ticket(conn, row["project_id"], tid)):
         conn.execute("DELETE FROM helpdesk_events WHERE message_id=?", (mid,))
         return
     if cfg.get("auto_reply") is True:
         from .channa import respond
-        if not automatic(conn, row["project_id"]):
+        if not automatic(conn, row["project_id"], tid):
             conn.execute("DELETE FROM helpdesk_events WHERE message_id=?", (mid,))
             return
         respond(conn, row, cfg)
@@ -193,6 +202,9 @@ def process(conn, mid):
             reason, body = HANDOVER, "Ich habe deinen Wunsch nach persönlicher Unterstützung aufgenommen."
         else:
             reason, body = assess(row, cfg.get("model"), cfg.get("n8n"))
+    if not theorg_ticket(conn, row["project_id"], tid):
+        conn.execute("DELETE FROM helpdesk_events WHERE message_id=?", (mid,))
+        return
     if not row["reason"] and row["first_message"]:
         draft = INTRO + "\n\n" + body + "\n\n" + invitation(conn) + "\n\nBitte sende keine Patientendaten oder Zugangsdaten."
         conn.execute("""INSERT INTO ticket_messages(ticket_id,kind,author_name,body,created_at)
