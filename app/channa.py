@@ -40,7 +40,15 @@ def query(text):
     return "kb1:" + ".".join(hashlib.sha256(w.encode()).hexdigest()[:16] for w in words)
 
 
-def decide(text, target):
+def trusted_source(source, category):
+    name = category.strip().upper()
+    if not name or not isinstance(source, str) or any(c in name for c in "/\\"):
+        return False
+    return (source.startswith((f"{name}-Hilfe/", f"02 Software/{name}/"))
+            and "\\" not in source and all(part not in ("", ".", "..") for part in source.split("/")))
+
+
+def decide(text, target, category=""):
     if handover(text):
         return TIM, True
     encoded = query(text)
@@ -51,7 +59,7 @@ def decide(text, target):
         body = answer["text"].strip()
         if answer["status"] == "tim":
             return TIM, True
-        if (answer["status"] == "klar" and answer["source"].startswith(("THEORG-Hilfe/", "02 Software/THEORG/"))
+        if (answer["status"] == "klar" and trusted_source(answer["source"], category)
                 and 0 < len(body) <= 1500 and not re.search(r"https?://|@|passwort|patientendaten|www\.", body, re.I)):
             return body.replace("**", ""), False
     except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
@@ -83,7 +91,13 @@ def respond(db, row, cfg):
         return
     if not pending:
         question = (row["title"] + "\n" if row["first_message"] else "") + row["body"]
-        answer, pause = (TIM, True) if handover(question, hook.contact(db)) else decide(question, cfg.get("n8n"))
+        category = db.execute("""SELECT c.name FROM tickets t JOIN ticket_categories c ON c.id=t.category_id
+            WHERE t.id=? AND c.id=? AND c.archived=0""", (tid, hd.get_setting(db, "hd_channa_category_id"))).fetchone()
+        if not category:
+            finish()
+            return
+        answer, pause = ((TIM, True) if handover(question, hook.contact(db))
+                         else decide(question, cfg.get("n8n"), category["name"]))
         t = hd.load(db, tid)
         if not t or t["status"] == "done" or t["project_id"] != row["project_id"] or changed() or not hook.automatic(db, t["project_id"], tid):
             finish()

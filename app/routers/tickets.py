@@ -516,6 +516,10 @@ def hd_settings(conn) -> dict:
     base = portal.base_url(conn)
     out["portal_url"] = f"{base}/portal" if base else None
     out["channa_contact"] = contact(conn)
+    out["channa_categories"] = hd.active_categories(conn)
+    selected = get_setting(conn, "hd_channa_category_id")
+    out["channa_category_id"] = next((c["id"] for c in out["channa_categories"]
+                                      if str(c["id"]) == selected), None)
     if hook.get("managed") is True:
         out["channa_project"] = hook["projects"][0]
         out["channa_host"] = hook["n8n"]["url"].split("/")[2].split(":")[0]
@@ -526,6 +530,7 @@ def hd_settings(conn) -> dict:
 class HdSettingsIn(BaseModel):
     channa: Optional[bool] = None
     channa_contact: Optional[str] = Field(None, max_length=50, pattern=r"^[^\r\n]*$")
+    channa_category_id: Optional[int] = Field(None, ge=0)
     channa_project: Optional[int] = None
     channa_host: Optional[str] = None
     channa_pin: Optional[str] = None
@@ -551,6 +556,11 @@ def get_hd_settings(admin=Depends(admin_user), conn: sqlite3.Connection = Depend
 @router.patch("/helpdesk/settings")
 def update_hd_settings(data: HdSettingsIn, admin=Depends(admin_user), conn: sqlite3.Connection = Depends(get_db)):
     ch = data.model_dump(exclude_unset=True)
+    if "channa_category_id" in ch:
+        try:
+            ch["channa_category_id"] = hd.check_category(conn, ch["channa_category_id"]) or 0
+        except ValueError as exc:
+            raise HTTPException(400, "Bitte einen aktiven Bereich auswählen.") from exc
     project = ch.pop("channa_project", None)
     host = ch.pop("channa_host", None)
     pin = ch.pop("channa_pin", None)

@@ -13,10 +13,10 @@ def auto(case, monkeypatch):
     calls = []
     def answer(target, text):
         calls.append(text)
-        return {"source": "THEORG-Hilfe/5231.htm", "status": "klar", "text": "Öffne den Terminplan."}
+        return {"source": "HANDBUCH-Hilfe/5231.htm", "status": "klar", "text": "Öffne den Terminplan."}
     monkeypatch.setattr(hook, "ask_n8n", answer)
     assert data["c"].patch("/api/v1/helpdesk/settings", json={"channa": True, "mail_confirm": True}).is_success
-    assert report(data["c"], data["token"], title="THEORG", body="Wie lege ich Dauertermine an? Name: Test", urgent=False).is_success
+    assert report(data["c"], data["token"], title="HANDBUCH", body="Wie lege ich Dauertermine an? Name: Test", urgent=False).is_success
     assert any(hook.INVITE in mail["body"] for mail in data["mails"])
     data["mails"].clear()
     mid = db.execute("SELECT message_id FROM helpdesk_events").fetchone()[0]
@@ -75,7 +75,7 @@ def test_manual_topics(question, monkeypatch):
     def lookup(target, key):
         assert key.startswith("kb1:") and "@" not in key
         answers.append(key)
-        return {"source": "THEORG-Hilfe/test.htm", "status": "unklar", "text": "nicht belegt"}
+        return {"source": "HANDBUCH-Hilfe/test.htm", "status": "unklar", "text": "nicht belegt"}
     monkeypatch.setattr(hook, "ask_n8n", lookup)
     assert channa.decide(question, {"url":"test"}) == (channa.CHECK, True)
     assert len(answers) == 1
@@ -98,10 +98,38 @@ def test_other_areas_are_manual(auto, category):
     from .test_helpdesk import report as submit
     data, db, calls, mid = auto
     cat = db.execute("SELECT id FROM ticket_categories WHERE name=?", (category,)).fetchone()
-    assert submit(data["c"], data["token"], title="THEORG", category_id=cat[0] if cat else None).is_success
+    assert submit(data["c"], data["token"], title="HANDBUCH", category_id=cat[0] if cat else None).is_success
     assert data["mails"] and all("Channa" not in mail["body"] for mail in data["mails"])
     assert [r[0] for r in db.execute("SELECT message_id FROM helpdesk_events")] == [mid]
     db.execute("UPDATE tickets SET category_id=?", (cat[0] if cat else None,))
     assert deliver(data["c"], mid).is_success
     assert not calls and not db.execute("SELECT 1 FROM helpdesk_events").fetchone()
     assert not db.execute("SELECT 1 FROM ticket_messages WHERE kind IN ('draft','reply')").fetchone()
+
+
+def test_select_active_category(case):
+    from .test_helpdesk import report as submit
+    data, db = case
+    c = data["c"]
+    path = "/api/v1/helpdesk/settings"
+    settings = c.get(path).json()
+    assert settings["channa_category_id"] is None
+    cid = settings["channa_categories"][0]["id"]
+    assert submit(c, data["token"], category_id=cid).is_success
+    assert not db.execute("SELECT 1 FROM helpdesk_events").fetchone()
+    assert c.patch(path, json={"channa_category_id": cid}).json()["channa_category_id"] == cid
+    assert submit(c, data["token"], category_id=cid).is_success
+    mid = db.execute("SELECT message_id FROM helpdesk_events").fetchone()[0]
+    db.execute("UPDATE ticket_categories SET archived=1 WHERE id=?", (cid,))
+    assert c.patch(path, json={"channa_category_id": cid}).status_code == 400
+    assert deliver(c, mid).is_success
+    assert not db.execute("SELECT 1 FROM helpdesk_events").fetchone()
+    assert c.patch(path, json={"channa_category_id": 0}).json()["channa_category_id"] is None
+
+
+def test_sources_follow_category():
+    from app.channa import trusted_source
+    assert trusted_source("SOFTWARE-Hilfe/test.htm", "Software")
+    assert trusted_source("02 Software/SOFTWARE/test.md", "Software")
+    assert not trusted_source("SOFTWARE-Hilfe/test.htm", "Andere")
+    assert not trusted_source("SOFTWARE-Hilfe/../test.htm", "Software")

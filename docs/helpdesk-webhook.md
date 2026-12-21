@@ -1,5 +1,12 @@
 # Lokale Ersthilfe im Helpdesk
 
+Ab 1.7.4 unter Verwaltung → Helpdesk → Automatische KI-Antworten einen aktiven Bereich
+auswählen und speichern. Das gilt auch nach einem Update und für den Entwurfsbetrieb.
+Ohne Auswahl, bei archiviertem Bereich und für Webseitenprojekte bleibt die Bearbeitung manuell.
+Für automatische Antworten muss die Quelle zum Bereich passen. Zum Beispiel akzeptiert
+der Bereich „Software“ Dateien in `SOFTWARE-Hilfe/` oder `02 Software/SOFTWARE/`.
+Die Zuordnung erfolgt über die Kategorie-ID. Eine Umbenennung ändert den erwarteten Quellpfad.
+
 ## Optionaler Automatikbetrieb ab 1.6.0
 
 Vor dem Upgrade die Datenbank sichern. Unter Verwaltung → Helpdesk → Automatische KI-Antworten optional einen Namen für die persönliche Übergabe und genau ein aktives Projekt,
@@ -11,7 +18,7 @@ Ohne zuverlässigen Mailempfang auch den Portalzugang für Rückfragen sicherste
 Der Dienst erwartet POST /webhook/channa-entwurf auf Port 8766. Nur die NAS darf diesen
 Endpunkt erreichen. Ab 1.6.1 sendet die NAS im Automatikbetrieb Wortfingerabdrücke an den
 lokalen Suchdienst (kb1). Diese sind keine Anonymisierung. Der Dienst gleicht sie mit dem
-THEORG-Handbuch ab. Nur bei passenden Quellen und eindeutiger Frage darf er klar zurückgeben.
+Handbuch ab. Nur bei passenden Quellen und eindeutiger Frage darf er klar zurückgeben.
 Ein älterer Dienst versteht kb1 nicht und löst die persönliche Übergabe aus.
 Die externe Textgenerierung erhält ausgewählte Handbuchauszüge. Die Antwort muss status,
 text und source liefern. Ohne klare Antwort erhält der Administrator die Übergabe.
@@ -49,7 +56,7 @@ Für individuelle Entwürfe kann ein bereits installiertes lokales Ollama-Modell
 {"projects": [42], "model": "lokaler-modellname"}
 ```
 
-Der Dienst erhält bei neuen Tickets Betreff und Nachricht, bei Folgeantworten nur die aktuelle Nachricht. Freitext kann vertrauliche Angaben enthalten. Keine Patientendaten oder Zugangsdaten eintragen. Anhänge, Adressfelder und interne Notizen werden nicht mitgeschickt. Die vorhandenen normalen Helpdesk-Mails können weiterhin Ticketinhalte enthalten. Es besteht kein Zugriff auf dieses ChatGPT-Gespräch oder ein THEORG-Handbuch.
+Der Dienst erhält bei neuen Tickets Betreff und Nachricht, bei Folgeantworten nur die aktuelle Nachricht. Freitext kann vertrauliche Angaben enthalten. Keine Patientendaten oder Zugangsdaten eintragen. Anhänge, Adressfelder und interne Notizen werden nicht mitgeschickt. Die vorhandenen normalen Helpdesk-Mails können weiterhin Ticketinhalte enthalten. Es besteht kein Zugriff auf dieses ChatGPT-Gespräch oder ein Handbuch.
 
 ## Zustellung und Grenzen
 
